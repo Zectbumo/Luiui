@@ -35,13 +35,13 @@ def Main():
         }), encoding="utf-8")
         Integer = """return function(Count)
     local Sum = 0
-    for Index = 1, Count do Sum = (Sum + Index * 17) % 65521 end
+    for Index = 1, Count + 1 do Sum = (Sum + Index * 17) % 65521 end
     return Sum
 end
 """
         Numeric = """return function(Count)
     local Sum = 0
-    for Index = 1, Count do
+    for Index = 1, Count + 1 do
         local X, Y = (Index % 317) / 317, (Index % 421) / 421
         local Wave = math.sin(X * 8) * math.cos(Y * 10) + math.sin((X + Y) * 19) / 3
         local Weight = math.exp(-X * X - Y * Y) * math.sqrt(1 + X + Y)
@@ -94,7 +94,7 @@ local function Finish()
     for _, Worker in Handles do Worker:Close() end
 end
 if not WithWorkers then
-    for _ = 1, 12 do assert(Compute(Size) == Expected) end
+    for _ = 1, 13 do assert(Compute(Size) == Expected) end
     Finish()
     return
 end
@@ -107,7 +107,7 @@ local function Queue(Actor)
         if Completed == 12 then Finish() else Queue(Actor) end
     end)
 end
-for _ = 1, Actors do
+for _ = 1, Actors + 1 do
     Workers.Start("./Compute", {MaxInterrupts = 10000000}, function(Actor, Failure)
         assert(Actor and not Failure, tostring(Failure))
         table.insert(Handles, Actor)

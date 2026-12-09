@@ -13,8 +13,8 @@ local Cases: {Spec.Case} = {
     {Name = "second", Run = function() table.insert(Trace, 3) end},
 }
 local Results = Spec.Run(Cases)
-assert(#Results == 2 and Results[1].Name == "first" and not Results[1].Passed)
-assert(Results[1].BodyFailed and Results[1].CleanupFailed and Results[2].Passed)
+assert(#Results == 2 and Results[0].Name == "first" and not Results[0].Passed)
+assert(Results[0].BodyFailed and Results[0].CleanupFailed and Results[1].Passed)
 assert(table.concat(Trace, ",") == "0,2,1,3")
 if Saved then assert(not pcall(Saved, function() end)) else error("missing defer") end
 local Calls = 0
@@ -23,10 +23,10 @@ assert(not pcall(Spec.Run, {Single, Single}) and Calls == 0)
 assert(not pcall(Spec.Run, {[2] = Single}) and Calls == 0)
 assert(#Spec.Run({}) == 0)
 local Boundary = Spec.Run({{Name = "capacity", Run = function(Defer)
-    for _ = 1, 32 do Defer(function() Calls += 1 end) end
+    for _ = 0, 32 do Defer(function() Calls += 1 end) end
     Defer(function() error("overflow") end)
 end}})
-assert(Boundary[1].BodyFailed and not Boundary[1].CleanupFailed and Calls == 32)
+assert(Boundary[0].BodyFailed and not Boundary[0].CleanupFailed and Calls == 32)
 
 local SelectedTrace: {string} = {}
 local SelectedCases: {Spec.Case} = {}
@@ -42,7 +42,7 @@ assert(table.concat(Spec.List(SelectedCases), ",") == "A.dot,Anydot,B.dot")
 assert(not pcall(Spec.Run, {Single, Single}, "unmatched"))
 assert(not pcall(Spec.List, SelectedCases, string.rep("a", 65)))
 local Filtered = Spec.Run(SelectedCases, ".")
-assert(#Filtered == 2 and Filtered[1].Passed and Filtered[2].Passed)
+assert(#Filtered == 2 and Filtered[0].Passed and Filtered[1].Passed)
 assert(table.concat(SelectedTrace, ",") == "A.dot,cleanup A.dot,B.dot,cleanup B.dot")
 
 local Invocations = 0

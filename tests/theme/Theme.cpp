@@ -24,7 +24,7 @@ int main() {
     Failures += Check(Lui_SystemThemeChanged(Runtime, "HighContrast") == 1, "high contrast rejected");
     Lui_Pump(Runtime);
     Failures += Check(Lui_RunScript(Runtime,
-        "assert(Theme.CurrentTheme == 'HighContrast' and Seen[1] == 'HighContrast')\n"
+        "assert(Theme.CurrentTheme == 'HighContrast' and Seen[0] == 'HighContrast')\n"
         "Connection:Disconnect()", "ThemeChanged") == 1, Lui_GetLastError(Runtime));
     Failures += Check(Lui_SystemThemeChanged(Runtime, "Light") == 1, "light theme rejected");
     Lui_Pump(Runtime);

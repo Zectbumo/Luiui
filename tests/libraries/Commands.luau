@@ -8,11 +8,11 @@ local Definition: Commands.Command = {Id = 'File.Save', Label = 'Save document',
 local Remove = Registry:Register(Definition)
 local Mutable: any = Definition
 Mutable.Label = 'Mutated'; Mutable.Shortcut.Key = 'X'
-assert(Registry:List()[1].Label == 'Save document')
+assert(Registry:List()[0].Label == 'Save document')
 local Ok, Reason = Registry:Execute('File.Save')
 assert(not Ok and Reason == 'Disabled' and Calls == 0)
 Available = true
-assert(Registry:List('file document')[1].Enabled)
+assert(Registry:List('file document')[0].Enabled)
 assert(#Registry:List('missing') == 0 and #Registry:List('', 0) == 0)
 assert(Registry:Execute('File.Save') and Calls == 1)
 local Input: any = {Device = 'Keyboard', Key = 'S', Control = true, Shift = false, Alt = false, IsRepeat = false, TextEditing = true}
@@ -28,7 +28,7 @@ local MetatableBinding: any = setmetatable({}, {__index = function(_, Key) retur
 assert(not pcall(function() Registry:Register({Id = 'Proxy', Label = 'Proxy', Shortcut = MetatableBinding, Execute = function() end}) end))
 local ExtraBinding: any = {Key = 'X', Extra = {Unbounded = 'must not be retained'}}
 local ExtraRemove = Registry:Register({Id = 'Extra', Label = 'Extra', Shortcut = ExtraBinding, Execute = function() end})
-local Copied: any = Registry:List('Extra')[1].Shortcut
+local Copied: any = Registry:List('Extra')[0].Shortcut
 assert(Copied.Extra == nil)
 ExtraBinding.Key = 'S'; assert(Copied.Key == 'X'); ExtraRemove()
 assert(not Registry:Execute('File.Save'))
@@ -53,9 +53,9 @@ Retiring:Register({Id = 'Retire', Label = 'Retire', Enabled = function() Retirin
     Execute = function() error('Must not execute after predicate disposal') end})
 Ok, Reason = Retiring:Execute('Retire'); assert(not Ok and Reason == 'Retired')
 local Bounded = Commands.New()
-for Index = 1, 128 do Bounded:Register({Id = tostring(Index), Label = 'Synthetic', Execute = function() end}) end
+for Index = 1, 129 do Bounded:Register({Id = tostring(Index), Label = 'Synthetic', Execute = function() end}) end
 assert(not pcall(function() Bounded:Register({Id = 'Overflow', Label = 'Overflow', Execute = function() end}) end))
-for _ = 1, 100 do assert(#Bounded:List('synthetic', 12) == 12) end
+for _ = 0, 100 do assert(#Bounded:List('synthetic', 12) == 12) end
 Bounded:Dispose()
 local Interleaved = Commands.New()
 Interleaved:Register({Id = 'Async', Label = 'Async', Execute = function() coroutine.yield('handler') end})
@@ -77,7 +77,7 @@ local Editable: any = {Id = 'Save', Label = 'Save', Shortcut = {Key = 'S', Contr
     AllowWhileEditing = true, Execute = function() EditedCalls += 1 end}
 Editing:Register(Editable)
 Editable.AllowWhileEditing = false; Editable.Shortcut.Key = 'X'
-assert(Editing:List()[1].AllowWhileEditing == true)
+assert(Editing:List()[0].AllowWhileEditing == true)
 local EditingInput: any = {Device = 'Keyboard', Key = 'S', Control = true, Shift = false, Alt = false,
     IsRepeat = false, TextEditing = true}
 assert(Editing:Dispatch(EditingInput) and EditedCalls == 1)

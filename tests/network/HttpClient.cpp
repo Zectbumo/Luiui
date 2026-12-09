@@ -186,14 +186,14 @@ void Clients() {
         local R = Http:RequestAsync({Url = Url, Method = 'POST', Body = buffer.fromstring('p\0q'),
             Headers = {{Name = 'X-Order', Value = 'a'}, {Name = 'X-Order', Value = 'b'}}})
         assert(R.Success and R.StatusCode == 200 and R.Body == 'a\0b')
-        assert(R.Headers[2].Name == 'set-cookie' and R.Headers[3].Value == 'b=2')
+        assert(R.Headers[1].Name == 'set-cookie' and R.Headers[2].Value == 'b=2')
         assert(not pcall(function() R.Body = 'changed' end))
-        assert(not pcall(function() R.Headers[1].Value = 'changed' end))
+        assert(not pcall(function() R.Headers[0].Value = 'changed' end))
     )"), true);
     Check(RoundTrip.RequestBody == std::string("p\0q", 3) && RoundTrip.Target == "/test?x=%20", "outbound body/target changed");
     Check(RoundTrip.Headers.size() >= 3 && RoundTrip.Headers[1].Value == "a" && RoundTrip.Headers[2].Value == "b", "outbound duplicate fields changed");
     Peer Chunked("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nTrailer: Server-Timing\r\n\r\n2\r\nOK\r\n0\r\nServer-Timing: dur=1\r\n\r\n");
-    Run(Chunked, Await("local R = Http:GetAsync(Url) assert(R.Body == 'OK' and R.Trailers[1].Name == 'server-timing')"));
+    Run(Chunked, Await("local R = Http:GetAsync(Url) assert(R.Body == 'OK' and R.Trailers[0].Name == 'server-timing')"));
     Peer Close("HTTP/1.1 404 Missing\r\n\r\nno");
     Run(Close, Await("local R = Http:GetAsync(Url) assert(not R.Success and R.StatusCode == 404 and R.Body == 'no')"));
     Peer Head("HTTP/1.1 200 OK\r\nContent-Length: 999999999\r\n\r\n");
@@ -207,28 +207,28 @@ void Clients() {
         Peer Invalid(Fixture.first);
         Run(Invalid, Await("local Ok, Error = pcall(function() return Http:RequestAsync({Url=Url, MaxResponseBytes=" +
             std::string(Fixture.second == "UnexpectedEof" ? "8" : "2") + "}) end) "
-            "assert(not Ok and string.find(Error, '[LUI:Http] " + Fixture.second + "', 1, true))"));
+            "assert(not Ok and string.find(Error, '[LUI:Http] " + Fixture.second + "', 0, true))"));
     }
     Peer Slow("", true);
     Run(Slow, Await("local Ok, Error = pcall(function() Http:RequestAsync({Url=Url, TimeoutMs=30}) end) "
-        "assert(not Ok and string.find(Error, 'TimedOut', 1, true))"));
+        "assert(not Ok and string.find(Error, 'TimedOut', 0, true))"));
     std::string Hints;
     for (int Index = 0; Index < 9; ++Index) Hints += "HTTP/1.1 103 Hints\r\n\r\n";
     Peer TooManyHints(Hints);
     Run(TooManyHints, Await("local Ok, Error = pcall(function() Http:GetAsync(Url) end) "
-        "assert(not Ok and string.find(Error, 'LimitExceeded', 1, true))"));
+        "assert(not Ok and string.find(Error, 'LimitExceeded', 0, true))"));
     Peer Canceled("", true);
     Run(Canceled, "task.spawn(function() local Ok, Error = pcall(function() Http:GetAsync(Url) end) "
-        "assert(not Ok and string.find(Error, 'Canceled', 1, true)) print('[LUI:HttpTest] ClientDone') end) "
-        "task.defer(function() for Index=1,1000 do Http:CancelAll() end end)");
+        "assert(not Ok and string.find(Error, 'Canceled', 0, true)) print('[LUI:HttpTest] ClientDone') end) "
+        "task.defer(function() for Index=1,1001 do Http:CancelAll() end end)");
     Peer Quota("", true);
     Run(Quota, R"(
         local Finished = 0
-        for Index = 1, 33 do
+        for Index = 1, 34 do
             task.spawn(function()
                 local Ok, Error = pcall(function() Http:GetAsync(Url) end)
                 assert(not Ok)
-                if Index == 33 then assert(string.find(Error, 'TooManyRequests', 1, true)) end
+                if Index == 33 then assert(string.find(Error, 'TooManyRequests', 0, true)) end
                 Finished += 1
                 if Finished == 33 then print('[LUI:HttpTest] ClientDone') end
             end)
@@ -250,7 +250,7 @@ void Clients() {
     Run(Later, "task.spawn(function() pcall(function() Http:GetAsync('http://127.0.0.1:" +
         std::to_string(Earlier.Port) + "/') end) end) " + R"(
         task.defer(function()
-            for Index = 1, 1000 do Http:CancelAll() end
+            for Index = 1, 1001 do Http:CancelAll() end
             task.spawn(function()
                 local Response = Http:GetAsync(Url)
                 assert(Response.Body == 'OK')

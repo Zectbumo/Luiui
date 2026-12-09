@@ -11,7 +11,7 @@ local function Read()
         if Status == "IoError" or Status == "Canceled" then Stdio.SetExitStatus(1); return end
         local function Normalize(): string
             assert(Status == "Ok")
-            if string.sub(Bytes, -1) == "\n" then Bytes = string.sub(Bytes, 1, -2) end
+            if string.sub(Bytes, -1) == "\n" then Bytes = string.sub(Bytes, 0, -1) end
             return Json.Encode(Json.Decode(Bytes, Limits), Limits)
         end
         local Ok, Record = pcall(Normalize)

@@ -121,7 +121,7 @@ class Session:
 
 
 Lookup = """
-local W=app:GetService('WindowService'):GetWindows()[1]
+local W=app:GetService('WindowService'):GetWindows()[0]
 assert(W)
 local function Get(Name)
     for _, Item in W:GetDescendants() do if Item.Name==Name then return Item end end

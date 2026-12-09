@@ -26,7 +26,7 @@ local function Headers(Values: {HttpHeader}?): {HttpHeader}
     local Result: {HttpHeader} = {}
     local Count = 0
     for Key, Value in Values do
-        if type(Key) ~= 'number' or Key % 1 ~= 0 or Key < 1 or Key > #Values then Fail() end
+        if type(Key) ~= 'number' or Key % 1 ~= 0 or Key < 0 or Key >= #Values then Fail() end
         if type(Value) ~= 'table' or getmetatable(Value) ~= nil
             or type(Value.Name) ~= 'string' or type(Value.Value) ~= 'string' then Fail() end
         Count += 1

@@ -27,7 +27,7 @@ int main() {
     for(int Controls : {0,128,1024,4000}) for(bool Viewport : {false,true}) {
         auto* Runtime=Lui_Create();
         if(!Runtime) return 1;
-        std::string Scene="Rows={}; for Index=1,"+std::to_string(Controls)+" do Rows[Index]=Instance.new('Frame') end";
+        std::string Scene="Rows={}; for Index=0,"+std::to_string(Controls)+" do Rows[Index]=Instance.new('Frame') end";
         if(Viewport) Scene+="; Surface=Instance.new('FrameSurface')";
         if(!Lui_RunScript(Runtime,Scene.c_str(),"IdlePump")) {
             std::fprintf(stderr,"[LUI:PumpCost] Fixture failed\n");

@@ -57,7 +57,7 @@ local Change = Reentrant.Input.TextChanged:Connect(function()
     if Once then Once = false; Reentrant:SetValue(7) end
 end)
 Reentrant:SetValue(5)
-assert(Reentrant:GetValue() == 7 and Reentrant.Input.Text == '7' and #Updates == 1 and Updates[1] == 7, 'stale render escaped')
+assert(Reentrant:GetValue() == 7 and Reentrant.Input.Text == '7' and #Updates == 1 and Updates[0] == 7, 'stale render escaped')
 Change:Disconnect(); Reentrant:Dispose()
 
 local Retiring: NumericInput.Controller? = nil
@@ -82,7 +82,7 @@ end
 local Destination = Instance.new('Frame', {Parent = Window}) :: Frame
 local Moved = NumericInput.New(Window); Moved.Input.Parent = Destination
 Moved:Dispose(); assert(#Destination:GetChildren() == 0, 'moved owned input leaked'); Destination:Destroy()
-for Index = 1, 100 do local Temporary = NumericInput.New(Window, {Value = Index}); Temporary:Dispose() end
+for Index = 1, 101 do local Temporary = NumericInput.New(Window, {Value = Index}); Temporary:Dispose() end
 assert(#Window:GetChildren() == Before, 'component subtrees retained')
 
 local Cell = State.New(0)
@@ -91,7 +91,7 @@ local Subscription = Cell:Subscribe(function(Value)
     table.insert(Seen, Value)
     if Value < 3 then Cell:Set(Value + 1) end
 end)
-Cell:Set(1); assert(Cell:Get() == 3 and #Seen == 3 and Seen[1] == 1 and Seen[3] == 3)
+Cell:Set(1); assert(Cell:Get() == 3 and #Seen == 3 and Seen[0] == 1 and Seen[2] == 3)
 Subscription:Disconnect(); Subscription:Disconnect(); Cell:Set(4); assert(#Seen == 3)
 Cell:Dispose(); Cell:Dispose(); assert(Cell:Get() == 4 and not pcall(function() Cell:Set(5) end))
 local Owner = Scope.New(); local Order = ''

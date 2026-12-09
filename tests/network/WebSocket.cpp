@@ -325,7 +325,7 @@ void HostedRouteValidation() {
         assert(not pcall(function() Server:Route('GET','/invalid',Handler) end))
         Server:Route('GET','/http',Handler)
         assert(not pcall(function() Server:RouteWebSocket('/http',Handler) end))
-        for Index=1,126 do Server:RouteWebSocket('/route'..Index,Handler) end
+        for Index=1,127 do Server:RouteWebSocket('/route'..Index,Handler) end
         assert(not pcall(function() Server:RouteWebSocket('/overflow',Handler) end))
         Server:Start();assert(not pcall(function() Server:RouteWebSocket('/late',Handler) end));Server:Close()
     )");
@@ -348,7 +348,7 @@ void HostedQuotaRelease() {
     while(Owner.Stats().LiveConnections && Clock::now()<Deadline){
         // Drive the DLL-owned VM's ordinary collector through its own allocator.
         // Never link/call a second static Luau VM against this runtime's state.
-        Owner.Script("for Index=1,512 do local Garbage=table.create(256) end");Owner.Turn();std::this_thread::yield();
+        Owner.Script("for Index=1,513 do local Garbage=table.create(256) end");Owner.Turn();std::this_thread::yield();
     }
     Check(!Owner.Stats().LiveConnections && !Owner.Stats().ReservedBytes,"hosted lease retirement releases both quotas");
     Owner.Start("local Socket=WebSocket:ConnectAsync(Url);Socket:Close();assert(Socket:ReceiveAsync()==nil);Server:Close()");Owner.Drain();
@@ -409,18 +409,18 @@ void BoundaryPayload(){
     Owner.Start("local Socket=WebSocket:ConnectAsync('"+Server.Url()+"') local Limit=1024*1024 local Bytes=buffer.create(Limit) "
         "buffer.fill(Bytes,0,167) task.defer(function() buffer.fill(Bytes,0,0) end) Socket:SendAsync(Bytes) "
         "local Message=Socket:ReceiveAsync() assert(Message.Binary and Message.Data==string.rep(string.char(167),Limit)) "
-        "local Ok,Error=pcall(function() Socket:SendAsync(buffer.create(Limit+1)) end) assert(not Ok and string.find(Error,'MessageTooLarge',1,true)) "
+        "local Ok,Error=pcall(function() Socket:SendAsync(buffer.create(Limit+1)) end) assert(not Ok and string.find(Error,'MessageTooLarge',0,true)) "
         "Socket:SendAsync('valid') assert(Socket:ReceiveAsync().Data=='valid') Socket:Close() assert(Socket:ReceiveAsync()==nil)");
     Owner.Drain();auto Stats=Owner.Stats();Check(Stats.SentMessages==2&&Stats.ReceivedMessages==2,"boundary exchange and rejection preserve state");
 }
 void TlsFailure(const char* Credential,bool Trust=true){
     Peer Server(true,Credential);Environment Owner(true,Trust);
-    Owner.Start("local Ok,Error=pcall(function() WebSocket:ConnectAsync('"+Server.Url()+"') end) assert(not Ok and string.find(Error,'CertificateRejected',1,true),tostring(Error))");
+    Owner.Start("local Ok,Error=pcall(function() WebSocket:ConnectAsync('"+Server.Url()+"') end) assert(not Ok and string.find(Error,'CertificateRejected',0,true),tostring(Error))");
     Owner.Drain();{std::lock_guard<std::mutex> Lock(Server.Mutex);Check(!Server.Upgrades,"upgrade before certificate validation");}
 }
 void CancelStage(bool Tls){
     Peer Server(Tls,"Valid.p12",Tls,!Tls);Environment Owner;
-    Owner.Script("Token=app:GetService('HttpService'):CreateCancellationToken() task.spawn(function() local Ok,Error=pcall(function() app:GetService('WebSocketService'):ConnectAsync('"+Server.Url()+"',{CancellationToken=Token}) end) assert(not Ok and string.find(Error,'Canceled',1,true),tostring(Error)) print('[LUI:WebSocketTest] Done') end)");
+    Owner.Script("Token=app:GetService('HttpService'):CreateCancellationToken() task.spawn(function() local Ok,Error=pcall(function() app:GetService('WebSocketService'):ConnectAsync('"+Server.Url()+"',{CancellationToken=Token}) end) assert(not Ok and string.find(Error,'Canceled',0,true),tostring(Error)) print('[LUI:WebSocketTest] Done') end)");
     Owner.Turn();Check(Tls?Server.WaitTls():Server.Wait(true),"controlled connection stage");
     Owner.Script("Token:Cancel() Token:Cancel()");Owner.Drain();
 }
@@ -433,11 +433,11 @@ void Budgets(){
     Peer Server;Environment Owner;auto Value=Options();Value.MaxConnections=1;
     Check(Lui_SetWebSocketOptionsV1(Owner.Runtime,&Value)==1,"narrow connection budget");
     Owner.Start("Held=WebSocket:ConnectAsync('"+Server.Url()+"') Held:Close() assert(Held:ReceiveAsync()==nil) "
-        "local Ok,Error=pcall(function() WebSocket:ConnectAsync('"+Server.Url()+"') end) assert(not Ok and string.find(Error,'ResourceExhausted',1,true))");
+        "local Ok,Error=pcall(function() WebSocket:ConnectAsync('"+Server.Url()+"') end) assert(not Ok and string.find(Error,'ResourceExhausted',0,true))");
     Owner.Drain();auto Stats=Owner.Stats();Check(Stats.LiveConnections==1&&Stats.ReservedBytes&&Stats.Rejected>=1,"retained closed handle budget");
     Environment Tight;Value=Options();Value.MaxReservedBytes=512*1024;
     Check(Lui_SetWebSocketOptionsV1(Tight.Runtime,&Value)==1,"tight aggregate configuration");
-    Tight.Start("local Ok,Error=pcall(function() WebSocket:ConnectAsync('"+Server.Url()+"') end) assert(not Ok and string.find(Error,'ResourceExhausted',1,true))");Tight.Drain();Check(!Tight.Runtime->Network&&!Tight.Stats().ReservedBytes,"aggregate refusal before allocation/worker");
+    Tight.Start("local Ok,Error=pcall(function() WebSocket:ConnectAsync('"+Server.Url()+"') end) assert(not Ok and string.find(Error,'ResourceExhausted',0,true))");Tight.Drain();Check(!Tight.Runtime->Network&&!Tight.Stats().ReservedBytes,"aggregate refusal before allocation/worker");
 }
 void Policy(){
     Peer Server;Environment Owner;const std::string Origin="http://127.0.0.1:"+std::to_string(Server.Port);
@@ -445,14 +445,14 @@ void Policy(){
     LuiHttpOptionsV1 Http{sizeof(Http),1,0,1024*1024,1024*1024,8,64ull*1024*1024,&Entry,1,0};
     Check(Lui_SetHttpOptionsV1(Owner.Runtime,&Http)==1,"mapped origin configuration");
     Owner.Start("local Socket=WebSocket:ConnectAsync('"+Server.Url()+"') Socket:Cancel() "
-        "local Ok,Error=pcall(function() WebSocket:ConnectAsync('ws://localhost:1/') end) assert(not Ok and string.find(Error,'PolicyDenied',1,true)) "
-        "Ok,Error=pcall(function() WebSocket:ConnectAsync('wss://127.0.0.1:"+std::to_string(Server.Port)+"/') end) assert(not Ok and string.find(Error,'PolicyDenied',1,true))");Owner.Drain();
+        "local Ok,Error=pcall(function() WebSocket:ConnectAsync('ws://localhost:1/') end) assert(not Ok and string.find(Error,'PolicyDenied',0,true)) "
+        "Ok,Error=pcall(function() WebSocket:ConnectAsync('wss://127.0.0.1:"+std::to_string(Server.Port)+"/') end) assert(not Ok and string.find(Error,'PolicyDenied',0,true))");Owner.Drain();
     Environment Public;Http= {sizeof(Http),1,LUI_HTTP_PUBLIC_ONLY,1024*1024,1024*1024,8,64ull*1024*1024,nullptr,0,0};
     Check(Lui_SetHttpOptionsV1(Public.Runtime,&Http)==1,"public address configuration");
-    Public.Start("for _,Host in {'127.0.0.1','[::ffff:127.0.0.1]','localhost','169.254.169.254'} do local Ok,Error=pcall(function() WebSocket:ConnectAsync('ws://'..Host..'/',{ConnectTimeoutMs=500}) end) assert(not Ok and string.find(Error,'PolicyDenied',1,true),tostring(Error)) end");Public.Drain();
+    Public.Start("for _,Host in {'127.0.0.1','[::ffff:127.0.0.1]','localhost','169.254.169.254'} do local Ok,Error=pcall(function() WebSocket:ConnectAsync('ws://'..Host..'/',{ConnectTimeoutMs=500}) end) assert(not Ok and string.find(Error,'PolicyDenied',0,true),tostring(Error)) end");Public.Drain();
     Environment Ports;LuiNetworkPolicyV1 Network{sizeof(Network),1,LUI_NETWORK_POLICY_CLIENT_LOOPBACK_ONLY,1,1,0,0};
     Check(Lui_SetNetworkPolicy(Ports.Runtime,&Network)==1,"legacy network policy");
-    Ports.Start("local Ok,Error=pcall(function() WebSocket:ConnectAsync('"+Server.Url()+"') end) assert(not Ok and string.find(Error,'PolicyDenied',1,true),tostring(Error))");Ports.Drain();
+    Ports.Start("local Ok,Error=pcall(function() WebSocket:ConnectAsync('"+Server.Url()+"') end) assert(not Ok and string.find(Error,'PolicyDenied',0,true),tostring(Error))");Ports.Drain();
 }
 void QueuedOwnership(){
     Peer Server;Environment Owner;
@@ -467,7 +467,7 @@ void FaultRecovery(){
         Environment Owner;auto Limits=Options();
         Check(Lui_SetWebSocketOptionsV1(Owner.Runtime,&Limits)==1,"fault configuration");
         Owner.Runtime->WebSocketState->FaultStage=Stage;
-        Owner.Start("local Ok,Error=pcall(function() WebSocket:ConnectAsync('"+Server.Url()+"') end) assert(not Ok and string.find(Error,'ResourceExhausted',1,true),tostring(Error)) "
+        Owner.Start("local Ok,Error=pcall(function() WebSocket:ConnectAsync('"+Server.Url()+"') end) assert(not Ok and string.find(Error,'ResourceExhausted',0,true),tostring(Error)) "
             "local Socket=WebSocket:ConnectAsync('"+Server.Url()+"') Socket:Close() assert(Socket:ReceiveAsync()==nil)");
         Owner.Drain();Check(Owner.Runtime->WebSocketState->FaultStage==0,"connect fault consumed");
         Check(Owner.Runtime->PendingAsyncReferences.empty(),"connect rollback/emergency settlement");
@@ -478,9 +478,9 @@ void FaultRecovery(){
         Owner.Runtime->WebSocketState->FaultStage=Stage;
         std::string Operation=Stage==2?"Socket:ReceiveAsync()":"Socket:SendAsync('fault')";
         std::string After=Stage==5?
-            "for Index=1,100 do local Ok,Error=pcall(function() Socket:ReceiveAsync() end) assert(not Ok and string.find(Error,'ResourceExhausted',1,true),tostring(Error)) end":
+            "for Index=1,101 do local Ok,Error=pcall(function() Socket:ReceiveAsync() end) assert(not Ok and string.find(Error,'ResourceExhausted',0,true),tostring(Error)) end":
             "Socket:SendAsync('recovered') assert(Socket:ReceiveAsync().Data=='recovered') Socket:Close() assert(Socket:ReceiveAsync()==nil)";
-        Owner.Start("local Ok,Error=pcall(function() "+Operation+" end) assert(not Ok and string.find(Error,'ResourceExhausted',1,true),tostring(Error)) "+After);
+        Owner.Start("local Ok,Error=pcall(function() "+Operation+" end) assert(not Ok and string.find(Error,'ResourceExhausted',0,true),tostring(Error)) "+After);
         Owner.Drain();Check(Owner.Runtime->WebSocketState->FaultStage==0,"active fault consumed");
         Check(Owner.Runtime->PendingAsyncReferences.empty(),"active rollback/emergency settlement");
     }
@@ -489,7 +489,7 @@ void RetiredDialOwnership(){
     Peer Server;Environment Owner;auto Limits=Options();Limits.MaxConnections=1;
     Check(Lui_SetWebSocketOptionsV1(Owner.Runtime,&Limits)==1,"retained dial configuration");
     auto State=Owner.Runtime->WebSocketState;State->FaultStage=7;
-    Owner.Start("local Ok,Error=pcall(function() WebSocket:ConnectAsync('"+Server.Url()+"') end) assert(not Ok and string.find(Error,'Canceled',1,true),tostring(Error))");
+    Owner.Start("local Ok,Error=pcall(function() WebSocket:ConnectAsync('"+Server.Url()+"') end) assert(not Ok and string.find(Error,'Canceled',0,true),tostring(Error))");
     Owner.Drain();
     // Claim the synthetic native owner, breaking the qualification-only state
     // cycle. Pin is destroyed before Owner, including on early return.
@@ -501,7 +501,7 @@ void RetiredDialOwnership(){
     auto Stats=Owner.Stats();
     Check(Stats.LiveConnections==1&&Stats.ReservedBytes==3ull*Limits.MaxQueuedBytes+2ull*Limits.MaxMessageBytes+512*1024,
         "retired dial still owns full reservation");
-    Owner.Start("local Ok,Error=pcall(function() WebSocket:ConnectAsync('"+Server.Url()+"') end) assert(not Ok and string.find(Error,'ResourceExhausted',1,true),tostring(Error))");Owner.Drain();
+    Owner.Start("local Ok,Error=pcall(function() WebSocket:ConnectAsync('"+Server.Url()+"') end) assert(not Ok and string.find(Error,'ResourceExhausted',0,true),tostring(Error))");Owner.Drain();
     Pin.reset(); // The io_context remains alive until Environment destruction.
     End=Clock::now()+std::chrono::seconds(5);
     while(State->LiveConnections&&Clock::now()<End){Owner.Turn();std::this_thread::yield();}
@@ -511,7 +511,7 @@ void RetiredDialOwnership(){
 double Percentile(std::vector<double> Values,double Q){std::sort(Values.begin(),Values.end());return Values.empty()?0:Values[size_t(std::ceil(Q*Values.size()))-1];}
 void HostedBenchmark() {
     Environment Owner(true,true,LUI_CAPABILITY_NETWORK_SERVER);
-    Owner.Start("local Server=app:GetService('HttpServerService'):CreateServer({Port=0});Server:RouteWebSocket('/echo',function(Socket) while true do local Message=Socket:ReceiveAsync();if not Message then return end;Socket:SendAsync(Message.Data,Message.Binary) end end);Server:Start();local Socket=WebSocket:ConnectAsync('ws://127.0.0.1:'..Server.Port..'/echo');for Index=1,128 do print('[LUI:WebSocketTest] Begin');Socket:SendAsync('ok');assert(Socket:ReceiveAsync().Data=='ok');print('[LUI:WebSocketTest] Sample') end;Socket:Close();assert(Socket:ReceiveAsync()==nil);Server:Close()");
+    Owner.Start("local Server=app:GetService('HttpServerService'):CreateServer({Port=0});Server:RouteWebSocket('/echo',function(Socket) while true do local Message=Socket:ReceiveAsync();if not Message then return end;Socket:SendAsync(Message.Data,Message.Binary) end end);Server:Start();local Socket=WebSocket:ConnectAsync('ws://127.0.0.1:'..Server.Port..'/echo');for Index=1,129 do print('[LUI:WebSocketTest] Begin');Socket:SendAsync('ok');assert(Socket:ReceiveAsync().Data=='ok');print('[LUI:WebSocketTest] Sample') end;Socket:Close();assert(Socket:ReceiveAsync()==nil);Server:Close()");
     Owner.Drain();auto Stats=Owner.Stats();Check(Owner.Samples.size()==128,"hosted benchmark samples");
     std::printf("[LUI:HostedWebSocketBenchmark] Samples=%zu RoundTripMedianMs=%.6f RoundTripP95Ms=%.6f RoundTripP99Ms=%.6f OwnerPumpP95Ms=%.6f PeakConnections=%llu PeakReservedBytes=%llu InboundBytes=%llu OutboundBytes=%llu PendingSends=%llu\n",Owner.Samples.size(),Percentile(Owner.Samples,.5),Percentile(Owner.Samples,.95),Percentile(Owner.Samples,.99),Percentile(Owner.Pumps,.95),static_cast<unsigned long long>(Stats.PeakConnections),static_cast<unsigned long long>(Stats.PeakReservedBytes),static_cast<unsigned long long>(Stats.InboundBytes),static_cast<unsigned long long>(Stats.OutboundBytes),static_cast<unsigned long long>(Stats.PendingSends));
     auto State=Owner.Runtime->WebSocketState;Owner.Destroy();
@@ -525,14 +525,14 @@ void Benchmark(){
         SetupOwner.Drain();SetupSamples.insert(SetupSamples.end(),SetupOwner.Setup.begin(),SetupOwner.Setup.end());
     }
     Environment Owner;
-    std::string Body="print('[LUI:WebSocketTest] Begin') local Socket=WebSocket:ConnectAsync('"+Server.Url()+"') print('[LUI:WebSocketTest] Setup') for Index=1,128 do print('[LUI:WebSocketTest] Begin') Socket:SendAsync('ok') local M=Socket:ReceiveAsync() assert(M.Data=='ok') print('[LUI:WebSocketTest] Sample') end Socket:Close() assert(Socket:ReceiveAsync()==nil)";
+    std::string Body="print('[LUI:WebSocketTest] Begin') local Socket=WebSocket:ConnectAsync('"+Server.Url()+"') print('[LUI:WebSocketTest] Setup') for Index=1,129 do print('[LUI:WebSocketTest] Begin') Socket:SendAsync('ok') local M=Socket:ReceiveAsync() assert(M.Data=='ok') print('[LUI:WebSocketTest] Sample') end Socket:Close() assert(Socket:ReceiveAsync()==nil)";
     Owner.Start(Body);Owner.Drain();auto Stats=Owner.Stats();
     Check(Owner.Samples.size()==128,"benchmark samples");
     std::printf("[LUI:WebSocketBenchmark] Samples=%zu SetupMs=%.6f MessageMedianMs=%.6f MessageP95Ms=%.6f MessageP99Ms=%.6f PumpElapsedP95Ms=%.6f PeakConnections=%llu PeakReservedBytes=%llu InboundBytes=%llu OutboundBytes=%llu PendingSends=%llu\n",Owner.Samples.size(),Owner.Setup.empty()?0:Owner.Setup[0],Percentile(Owner.Samples,.5),Percentile(Owner.Samples,.95),Percentile(Owner.Samples,.99),Percentile(Owner.Pumps,.95),static_cast<unsigned long long>(Stats.PeakConnections),static_cast<unsigned long long>(Stats.PeakReservedBytes),static_cast<unsigned long long>(Stats.InboundBytes),static_cast<unsigned long long>(Stats.OutboundBytes),static_cast<unsigned long long>(Stats.PendingSends));
     auto Begin=Clock::now();
     Owner.Done=false;
     Owner.Script("local WebSocket=app:GetService('WebSocketService') local Finished,Connected=0,0 local Sockets={} "
-        "for Index=1,7 do task.spawn(function() Sockets[Index]=WebSocket:ConnectAsync('"+Server.Url()+"') Connected+=1 "
+        "for Index=1,8 do task.spawn(function() Sockets[Index]=WebSocket:ConnectAsync('"+Server.Url()+"') Connected+=1 "
         "if Connected==7 then for _,S in Sockets do task.spawn(function() S:SendAsync('ok') assert(S:ReceiveAsync().Data=='ok') S:Close() assert(S:ReceiveAsync()==nil) Finished+=1 if Finished==7 then print('[LUI:WebSocketTest] Done') end end) end end end) end");Owner.Drain();
     auto BatchMs=std::chrono::duration<double,std::milli>(Clock::now()-Begin).count();Stats=Owner.Stats();
     std::printf("[LUI:WebSocketBenchmark] SetupSamples=%zu SetupMedianMs=%.6f SetupP95Ms=%.6f SetupP99Ms=%.6f ConcurrentAdditional=7 BatchOwnerReturnMs=%.6f PeakConnections=%llu PeakReservedBytes=%llu\n",SetupSamples.size(),Percentile(SetupSamples,.5),Percentile(SetupSamples,.95),Percentile(SetupSamples,.99),BatchMs,static_cast<unsigned long long>(Stats.PeakConnections),static_cast<unsigned long long>(Stats.PeakReservedBytes));

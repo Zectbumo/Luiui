@@ -19,7 +19,7 @@ local function ReadQuery()
             return
         end
         local Query = string.gsub(Line, "[\r\n]+$", "")
-        if Status ~= "Ok" or #Query == 0 or #Query > 4095 or string.find(Query, string.char(0), 1, true) then
+        if Status ~= "Ok" or #Query == 0 or #Query > 4095 or string.find(Query, string.char(0), 0, true) then
             Failed = true
             Child:Kill()
             return

@@ -51,7 +51,7 @@ def Main():
         Source.write_text("""--!strict
 local P=require("@Process/Process")
 local S=require("@Stdio/Stdio")
-local Mode=S.Arguments()[1]
+local Mode=S.Arguments()[0]
 S.SetExitStatus(3)
 local Chunks={stdout="",stderr=""}
 local Request: P.Request?=nil

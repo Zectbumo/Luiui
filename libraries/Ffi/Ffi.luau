@@ -80,8 +80,8 @@ local function Packet(Op: string, Ref: number, Size: number): buffer
     return Data
 end
 local function CheckReply(Reply: string): string
-    if string.byte(Reply, 1) ~= 0 then
-        error("[LUI:Ffi] " .. string.sub(Reply, 2), 0)
+    if string.byte(Reply, 0) ~= 0 then
+        error("[LUI:Ffi] " .. string.sub(Reply, 1), 0)
     end
     return Reply
 end
@@ -120,7 +120,7 @@ end
 local function Sequence(Values: {any}, Convert: (any) -> any): {any}
     local Result = {}
     for I, Value in Values do
-        assert(type(I) == "number" and I % 1 == 0 and I >= 1 and I <= #Values, "[LUI:Ffi] InvalidSequence")
+        assert(type(I) == "number" and I % 1 == 0 and I >= 0 and I < #Values, "[LUI:Ffi] InvalidSequence")
         Result[I] = Convert(Value)
     end
     return Json.Array(Result)
@@ -197,17 +197,17 @@ local function PrepareCompact(T: CType): CompactCodec
             if getmetatable(Value) ~= nil then return false end
             assert(#Value == Count, "[LUI:Ffi] InvalidAggregate")
             for Key in Value do
-                assert(type(Key) == "number" and Key % 1 == 0 and Key >= 1 and Key <= Count, "[LUI:Ffi] InvalidSequence")
+                assert(type(Key) == "number" and Key % 1 == 0 and Key >= 0 and Key < Count, "[LUI:Ffi] InvalidSequence")
             end
-            for Index = 1, Count do
+            for Index = 0, Count do
                 local Item = rawget(Value, Index)
                 assert(Item ~= nil, "[LUI:Ffi] InvalidAggregate")
-                if not Child.Write(Data, At + (Index - 1) * Child.Bytes, Item) then return false end
+                if not Child.Write(Data, At + Index * Child.Bytes, Item) then return false end
             end
             return true
         end, Read=function(Data, At)
             local Value = table.create(Count)
-            for Index = 1, Count do Value[Index] = Child.Read(Data, At + (Index - 1) * Child.Bytes) end
+            for Index = 0, Count do Value[Index] = Child.Read(Data, At + Index * Child.Bytes) end
             return Json.Array(Value)
         end}
     end
@@ -246,7 +246,7 @@ function PointerMethods.Read(Self: Pointer, Offset: number, Size: number): strin
     local Data = Packet("R", Ref, 17)
     buffer.writeu32(Data, 9, Offset)
     buffer.writeu32(Data, 13, Size)
-    return string.sub(ExchangeBytes(Data), 2)
+    return string.sub(ExchangeBytes(Data), 1)
 end
 function PointerMethods.Write(Self: Pointer, Offset: number, Bytes: string)
     local Ref = Id(Self)
@@ -286,9 +286,9 @@ local function BindSignature(Self: Library, Symbol: string, Parameters: {CType},
         local function InvokeScalar(Function: Foreign, Values: {any}, WithError: boolean): (any, buffer?)
             assert(#Values == Count, "[LUI:Ffi] ArgumentCount")
             local Data = Packet(if WithError then "E" else "C", Id(Function), 9 + 9 * Count)
-            for I = 1, Count do
+            for I = 0, Count do
                 local Value = Values[I]
-                local At = 9 * I
+                local At = 9 + 9 * I
                 if type(Value) == "boolean" then
                     buffer.writeu8(Data, At, 66) -- B
                     buffer.writef64(Data, At + 1, if Value then 1 else 0)
@@ -303,7 +303,7 @@ local function BindSignature(Self: Library, Symbol: string, Parameters: {CType},
             local Reply = CheckReply(if ComputedCount == 0 then Provider:Dispatch(Payload)
                 else Provider:DispatchScoped(Payload, ComputePacket))
             local At = if WithError then 10 else 2
-            local Kind = string.sub(Reply, At, At)
+            local Kind = string.sub(Reply, At - 1, At)
             local Value: any
             local ResultBytes: buffer? = nil
             if Kind == "N" then

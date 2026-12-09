@@ -878,7 +878,7 @@ static int NodeGetChildren(lua_State* State) {
     Node* Value = GetNode(State, 1);
     auto* Runtime = GetRuntime(State);
     lua_createtable(State, static_cast<int>(Value->Children.size()), 0);
-    int Position = 1;
+    int Position = 0;
     for (int Id : Value->Children) {
         PushNode(State, Runtime->Nodes.at(Id).get());
         lua_rawseti(State, -2, Position++);
@@ -898,7 +898,7 @@ static void AppendDescendants(lua_State* State, LuiRuntime* Runtime, Node* Value
 static int NodeGetDescendants(lua_State* State) {
     Node* Value = GetNode(State, 1);
     lua_newtable(State);
-    int Position = 1;
+    int Position = 0;
     AppendDescendants(State, GetRuntime(State), Value, Position);
     return 1;
 }
@@ -1161,7 +1161,7 @@ static int NodeSetStyles(lua_State* State) {
     while (lua_next(State, 3) != 0) {
         ++Entries;
         if (lua_type(State, -2) != LUA_TNUMBER ||
-            lua_tonumber(State, -2) < 1 || lua_tonumber(State, -2) > static_cast<double>(Count) ||
+            lua_tonumber(State, -2) < 0 || lua_tonumber(State, -2) >= static_cast<double>(Count) ||
             lua_tonumber(State, -2) != std::floor(lua_tonumber(State, -2)))
             luaL_error(State, "[LUI:CodeEditor] Ranges must be a dense array");
         lua_pop(State, 1);
@@ -1171,7 +1171,7 @@ static int NodeSetStyles(lua_State* State) {
     if (!LuiText::CountCodeEditor(Value->Text, Characters)) luaL_error(State, "[LUI:CodeEditor] Invalid source");
     std::string Encoded = std::to_string(Value->TextRevision);
     int PreviousEnd = 0;
-    for (size_t Index = 1; Index <= Count; ++Index) {
+    for (size_t Index = 0; Index < Count; ++Index) {
         lua_rawgeti(State, 3, static_cast<int>(Index));
         if (lua_type(State, -1) != LUA_TTABLE) luaL_error(State, "[LUI:CodeEditor] Expected style range");
         auto Number = [&](const char* Key, int Maximum) -> int {
@@ -1647,7 +1647,7 @@ static int WindowServiceGetWindows(lua_State* State) {
     }
     std::sort(WindowIds.begin(), WindowIds.end());
     lua_createtable(State, static_cast<int>(WindowIds.size()), 0);
-    int Position = 1;
+    int Position = 0;
     for (int Id : WindowIds) {
         PushNode(State, Runtime->Nodes.at(Id).get());
         lua_rawseti(State, -2, Position++);

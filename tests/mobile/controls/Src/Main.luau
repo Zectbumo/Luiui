@@ -74,7 +74,7 @@ local function Track(Target)
     end)
 end
 Track(Button)
-Track(Scroller:GetChildren()[1])
+Track(Scroller:GetChildren()[0])
 Track(InnerTop)
 local Selection = Make("TextLabel", "SelectionStatus", 24, 646, 320, 30, {Text = "Selection 0 0"})
 Input.SelectionChanged:Connect(function() Selection.Text = "Selection " .. Input.SelectionStart .. " " .. Input.SelectionLength end)

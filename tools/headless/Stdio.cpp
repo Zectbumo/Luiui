@@ -205,8 +205,8 @@ int Stdio::Terminal(void*,const LuiValueV1* Args,uint32_t Size,LuiValueV1* Resul
 }
 int Stdio::Argument(void* Context,const LuiValueV1* Args,uint32_t Size,LuiValueV1* Result) {
     const auto& Values = static_cast<Stdio*>(Context)->Arguments;
-    if (Size != 1 || !Integer(Args[0],1,static_cast<unsigned>(Values.size()))) return 0;
-    const auto& Value = Values[static_cast<size_t>(Args[0].Number)-1];
+    if (Size != 1 || Values.empty() || !Integer(Args[0],0,static_cast<unsigned>(Values.size() - 1))) return 0;
+    const auto& Value = Values[static_cast<size_t>(Args[0].Number)];
     *Result = Text(Value.data(), Value.size()); return 1;
 }
 int Stdio::Count(void* Context,const LuiValueV1*,uint32_t Size,LuiValueV1* Result) {

@@ -13,9 +13,9 @@ if Case == "RuntimeThumbnails" or Case == "Combined" then
     local Assets = app:GetService("AssetService")
     local Pixels = buffer.create(24 * 24 * 4)
     buffer.fill(Pixels, 0, 255)
-    for Index = 1, 400 do
+    for Index = 1, 401 do
         buffer.writeu8(Pixels, 2, Index % 256)
-        Generated[Index] = assert(Assets:FromPixels(Pixels, 24, 24, 96, "BGRA8Premultiplied"))
+        Generated[Index - 1] = assert(Assets:FromPixels(Pixels, 24, 24, 96, "BGRA8Premultiplied"))
     end
 end
 local Frames = if WithFrames and Platform:Supports("FrameSurface") then Instance.new("FrameSurface", {
@@ -51,10 +51,10 @@ local function Produce()
             local Sequence = FrameCount + 1
             Color = 0xff000052 + (Sequence % 256) * 0x10000 + math.floor(Sequence / 256) * 0x100
         end
-        for Offset = 0, buffer.len(FrameMarker) - 4, 4 do
+        for Offset = 0, buffer.len(FrameMarker), 4 do
             buffer.writeu32(FrameMarker, Offset, Color)
         end
-        for Row = 0, 63 do
+        for Row = 0, 64 do
             buffer.copy(FramePixels, Row * FrameWidth * 4, FrameMarker)
         end
     else
@@ -65,8 +65,8 @@ local function Produce()
     if Accepted then
         FrameCount += 1
         if FrameClock and FrameCount <= 4096 then
-            FrameAdmissionTimes[FrameCount] = SubmittedAt
-            FrameAdmissionCosts[FrameCount] = FrameClock:GetTime() - SubmittedAt
+            FrameAdmissionTimes[FrameCount - 1] = SubmittedAt
+            FrameAdmissionCosts[FrameCount - 1] = FrameClock:GetTime() - SubmittedAt
         end
     else
         FrameRejected += 1
@@ -89,7 +89,7 @@ if Frames then task.defer(Produce) end
 
 if Case == "Combined" then
     local Toolbar = Instance.new("Frame", {Parent = Root, Position = UDim2.fromOffset(0, 80), Size = UDim2.fromOffset(960, 42)})
-    for Slot = 1, 6 do
+    for Slot = 1, 7 do
         Instance.new("ImageLabel", {
             Parent = Toolbar, Source = "Atlas.png", Size = UDim2.fromOffset(24, 24),
             Position = UDim2.fromOffset(Slot * 32, 8), SourceRectOffset = Vector2.new(Slot * 24, 0),
@@ -108,7 +108,7 @@ end
 
 local function Bind(Image, Index, Thumbnail)
     if Case == "RuntimeThumbnails" or (Case == "Combined" and Thumbnail) then
-        if Image.ImageResource ~= Generated[Index] then Image.ImageResource = Generated[Index] end
+        if Image.ImageResource ~= Generated[Index - 1] then Image.ImageResource = Generated[Index - 1] end
         return
     end
     local Asset = if Thumbnail then "Thumb" .. Index .. ".png" else "Icon" .. Index .. ".png"
@@ -138,10 +138,10 @@ local function Group(Parent, Indices, Thumbnail, Finished, First, Rows, Selectio
     local Started = os.clock()
     local Images = {}
     for Slot, Index in Indices do
-        local Image = Rows[Slot] or Add(Parent, (First or 0) + Slot)
+        local Image = Rows[Slot] or Add(Parent, (First or 0) + Slot + 1)
         Images[Slot] = Image
         Bind(Image, Index, Thumbnail)
-        if Selection then Image.Opacity = if Slot == Selection then 0.7 else 1 end
+        if Selection then Image.Opacity = if Slot + 1 == Selection then 0.7 else 1 end
     end
     local Submitted = (os.clock() - Started) * 1000
     local function Check()
@@ -209,28 +209,28 @@ local function Finish()
     Running = false
     if WorkerActor then WorkerActor:Close(); WorkerActor = nil end
     table.sort(FrameIntervals)
-    local FrameP95 = FrameIntervals[math.ceil(#FrameIntervals * .95)] or 0
+    local FrameP95 = FrameIntervals[math.ceil(#FrameIntervals * .95) - 1] or 0
     print(string.format("[LUI:ImageBench] Done %s frameAdmitted=%d frameRejected=%d frameTurnP95Ms=%.3f elapsedMs=%.3f",
         Case, FrameCount, FrameRejected, FrameP95, (os.clock() - FrameStarted) * 1000))
     if MeasureFramePacing then
         local function ReportTimes(Name, Timestamps)
-            for First = 1, #Timestamps, 48 do
+            for First = 0, #Timestamps, 48 do
                 local Values = {}
-                for Index = First, math.min(First + 47, #Timestamps) do
-                    Values[#Values + 1] = string.format("%.6f", Timestamps[Index])
+                for Index = First, math.min(First + 48, #Timestamps) do
+                    Values[#Values] = string.format("%.6f", Timestamps[Index])
                 end
-                print(string.format("[LUI:ImageBench] %s first=%d ms=%s", Name, First, table.concat(Values, ",")))
+                print(string.format("[LUI:ImageBench] %s first=%d ms=%s", Name, First + 1, table.concat(Values, ",")))
             end
         end
         local function Gap(Quantile)
-            return FrameIntervals[math.ceil(#FrameIntervals * Quantile)] or 0
+            return FrameIntervals[math.ceil(#FrameIntervals * Quantile) - 1] or 0
         end
         print(string.format("[LUI:ImageBench] Producer width=%d height=%d requestedHz=%d missedSlots=%d gapP50Ms=%.3f gapP95Ms=%.3f gapP99Ms=%.3f gapMaxMs=%.3f",
             FrameWidth, FrameHeight, FrameHz, MissedSlots, Gap(.5), Gap(.95), Gap(.99), Gap(1)))
         if #FrameAdmissionCosts > 0 then
             table.sort(FrameAdmissionCosts)
             local function Cost(Fraction)
-                return FrameAdmissionCosts[math.ceil(#FrameAdmissionCosts * Fraction)]
+                return FrameAdmissionCosts[math.ceil(#FrameAdmissionCosts * Fraction) - 1]
             end
             print(string.format("[LUI:ImageBench] AdmissionCosts n=%d p50Ms=%.3f p95Ms=%.3f p99Ms=%.3f",
                 #FrameAdmissionCosts, Cost(.5), Cost(.95), Cost(.99)))
@@ -250,9 +250,9 @@ local function Explorer(Step)
     if Step % 22 >= 15 then Offset = 9980 - Offset end
     local Filter = if Step % 30 >= 25 then 13 elseif Step % 19 >= 16 then 4 else 1
     local Indices = {}
-    for Slot = 1, 20 do
+    for Slot = 1, 21 do
         local Row = (Offset + (Slot - 1) * Filter) % 10000
-        Indices[Slot] = if Row % 5 == 0 then 25 + ((Row * 13 + Document) % 40) else 1 + ((Row * 7 + Document) % 24)
+        Indices[Slot - 1] = if Row % 5 == 0 then 25 + ((Row * 13 + Document) % 40) else 1 + ((Row * 7 + Document) % 24)
     end
     return Indices, false
 end
@@ -266,9 +266,9 @@ if Case == "Combined" then
         local Thumbnail = Step % 4 >= 2
         local Indices = {}
         local Filter = if Step % 19 > 10 then 13 else 1
-        for Slot = 1, 20 do
+        for Slot = 1, 21 do
             local Row = (First + Slot * Filter) % 10000
-            Indices[Slot] = Row % (if Thumbnail then #Generated else Count) + 1
+            Indices[Slot - 1] = Row % (if Thumbnail then #Generated else Count) + 1
         end
         Inspector.Text = string.format("Document %d, selection %d", Document, First)
         if Step % 4 == 0 then Search.Text = "Asset " .. First end
@@ -300,7 +300,7 @@ if Case == "Combined" then
             table.sort(WorkerTimings)
             print(string.format("[LUI:ImageBench] Workers passed=%s failure=%s completed=%d coldMs=%.3f turnP95Ms=%.3f maxOutstanding=1",
                 tostring(WorkerPassed), WorkerFailure or "none", #WorkerTimings, WorkerStarted or 0,
-                WorkerTimings[math.ceil(#WorkerTimings*.95)] or 0))
+                WorkerTimings[math.ceil(#WorkerTimings*.95) - 1] or 0))
             for _, Image in Generated do Image:Close() end
             Finish()
             assert(WorkerPassed, "Worker qualification failed")
@@ -314,7 +314,7 @@ elseif Case == "RuntimeSources" then
     local PngInput = buffer.fromstring(PngBytes)
     local Png = assert(Assets:FromEncoded(PngInput))
     local Jpeg = assert(Assets:FromEncoded(buffer.fromstring(JpegBytes)))
-    local Incomplete = assert(Assets:FromEncoded(buffer.fromstring(string.sub(PngBytes, 1, 24))))
+    local Incomplete = assert(Assets:FromEncoded(buffer.fromstring(string.sub(PngBytes, 0, 24))))
     assert(Png.Width == 4 and Png.Height == 4 and Jpeg.Width == 2 and Jpeg.Height == 2)
     buffer.fill(PngInput, 0, 0)
     local First, Second, Third, Invalid = Add(Root, 1), Add(Root, 2), Add(Root, 3), Add(Root, 4)
@@ -345,7 +345,7 @@ elseif Case == "RuntimeThumbnails" then
     Series("virtualized-runtime-sources", 80, nil, function(Step)
         local Indices = {}
         local Offset = (if Step <= 40 then Step else 81 - Step) * 17
-        for Slot = 1, 20 do Indices[Slot] = (Offset + Slot - 1) % #Generated + 1 end
+        for Slot = 1, 21 do Indices[Slot - 1] = (Offset + Slot - 1) % #Generated + 1 end
         return Indices, true
     end, function()
         for _, Image in Generated do Image:Close() end
@@ -385,7 +385,7 @@ elseif Case == "FrameOnly" then
 elseif Case == "Static" then
     local function Icons(Step)
         local Indices = {}
-        for Slot = 1, 16 do Indices[Slot] = (Step - 1) * 16 + Slot end
+        for Slot = 1, 17 do Indices[Slot - 1] = (Step - 1) * 16 + Slot end
         return Indices, false
     end
     local function Pass(Name, Done)
@@ -396,7 +396,7 @@ elseif Case == "Thumbnails" then
     local function Thumbnails(Step)
         local Indices = {}
         local First = if Step <= 24 then Step else 49 - Step
-        for Slot = 1, 16 do Indices[Slot] = ((First - 1) * 11 + Slot - 1) % 189 + 1 end
+        for Slot = 1, 17 do Indices[Slot - 1] = ((First - 1) * 11 + Slot - 1) % 189 + 1 end
         return Indices, true
     end
     Series("icons-before", 30, nil, Explorer, function()

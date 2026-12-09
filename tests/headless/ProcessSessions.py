@@ -79,7 +79,7 @@ else:
 Application = r'''--!strict
 local Process = require("@Process/Process")
 local Stdio = require("@Stdio/Stdio")
-local Mode = Stdio.Arguments()[1]
+local Mode = Stdio.Arguments()[0]
 Stdio.SetExitStatus(3)
 local function Arguments(ChildMode: string): {string}
     return {"-I", "-S", "-u", "session_fixture.py", ChildMode}
@@ -117,7 +117,7 @@ elseif Mode == "pipeline" then
         {TimeoutMilliseconds=10000, MaxOutputBytes=131072, OnOutput=Record}, function(Result)
         assert(Result.Status == "Exited" and Result.ExitCode == 23)
         local Block = ""
-        for Byte = 0, 255 do Block ..= string.char(Byte) end
+        for Byte = 0, 256 do Block ..= string.char(Byte) end
         assert(Output == "final" .. string.char(0) .. Block .. string.char(255))
         assert(Error == "upstream stderr\ndownstream stderr\n" or Error == "downstream stderr\nupstream stderr\n")
         assert(Result.Stdout == Output and Result.Stderr == Error)
@@ -146,11 +146,11 @@ else
                     if Phase == 0 and Output == "ready\n" then
                         assert(FillInput(Handle) > 0)
                         Phase = 1
-                    elseif Phase == 1 and string.find(Output, "read-one\n", 1, true) then
+                    elseif Phase == 1 and string.find(Output, "read-one\n", 0, true) then
                         FillInput(Handle)
                         Phase = 2
                     end
-                    if Phase == 2 and string.find(Output, "stop\n", 1, true) then
+                    if Phase == 2 and string.find(Output, "stop\n", 0, true) then
                         FillInput(Handle)
                         Phase = 3
                         assert(Handle:Kill())

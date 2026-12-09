@@ -10,7 +10,7 @@ local Results = Spec.Run({
         Header.U8(0)
         Header.U8(255)
         table.insert(Scratch, Encoding.Base64Encode(Header.Finish()))
-        assert(Scratch[1] == "AP8=")
+        assert(Scratch[0] == "AP8=")
     end},
     {Name = "fixture retired", Run = function() assert(#Scratch == 0) end},
 })

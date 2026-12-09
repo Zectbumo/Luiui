@@ -24,7 +24,7 @@ task.delay(1,function()
 end)
 task.delay(7,function()
     local Tree=Model:View().Main :: any
-    if Tree and Tree.First and Tree.First.Axis=="Y" and Tree.First.Second.Tabs[1]=="Notes" and Draft.Text=="Preserve this draft" then
+    if Tree and Tree.First and Tree.First.Axis=="Y" and Tree.First.Second.Tabs[0]=="Notes" and Draft.Text=="Preserve this draft" then
         print("[LUI:DockQualification] PointerPassed")
     else print("[LUI:DockQualification] PointerFailed") end
     Host:Dispose()

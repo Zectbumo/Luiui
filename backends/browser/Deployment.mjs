@@ -8,7 +8,7 @@ export async function Digest(Bytes) {
 export function Descriptor(Data) {
     if (!Shape(Data, ['FormatVersion', 'Profile', 'FrameworkVersion', 'SchemaSha256', 'LuauRevision', 'SourceDigest', 'CompiledDigest', 'Content', 'Runtime']) ||
         Data.FormatVersion !== 1 || Data.Profile !== 'BrowserHostV1' || Data.FrameworkVersion !== '0.0.1' ||
-        Data.LuauRevision !== 'c0e346edd89066b44dca174c9f54ce84c746a540' ||
+        Data.LuauRevision !== 'e9751a741e4fca84406db7505df16f4078b7419d' ||
         !['SchemaSha256', 'SourceDigest', 'CompiledDigest'].every(Name => Hex(Data[Name]))) throw new Error('Descriptor');
     if (!Array.isArray(Data.Content) || !Data.Content.length || Data.Content.length > Limits.Files || !Array.isArray(Data.Runtime)) throw new Error('Files');
     let Total = 0;

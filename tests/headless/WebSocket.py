@@ -33,7 +33,7 @@ def Main():
         Prelude = """local Service = app:GetService('WebSocketService')
 local function Failure(Call)
     local Ok, Error = pcall(Call)
-    assert(not Ok and string.find(tostring(Error), '[LUI:WebSocket]', 1, true), tostring(Error))
+    assert(not Ok and string.find(tostring(Error), '[LUI:WebSocket]', 0, true), tostring(Error))
 end
 """
 
@@ -121,7 +121,7 @@ Failure(function() Socket:ReceiveAsync() end)
                 Run(Route, f"Failure(function() Service:ConnectAsync('{Ws}/{Route}') end)")
             Run("diagnostic-canary-redaction", f"Failure(function() Service:ConnectAsync('{Ws}/bad-canary', {{Headers={{{{Name='Authorization',Value='WEBSOCKET_SECRET_CANARY'}}}}}}) end)")
             Run("failed-connect-retirement", f"""
-for Index=1,12 do Failure(function() Service:ConnectAsync('{Ws}/bad-accept') end) end
+for Index=1,13 do Failure(function() Service:ConnectAsync('{Ws}/bad-accept') end) end
 local Socket=Service:ConnectAsync('{Ws}/echo')
 Socket:Close(); assert(Socket:ReceiveAsync()==nil)
 """)
@@ -144,7 +144,7 @@ Socket:Close()
 local Socket = Service:ConnectAsync('{Ws}/flood', {{MaxQueuedMessages=2, MaxQueuedBytes=256}})
 assert(app:GetService('HttpService'):GetAsync('{Http}/barrier/flood').Success)
 local Failed = false
-for Index=1,65 do
+for Index=1,66 do
     local Ok, Message = pcall(function() return Socket:ReceiveAsync() end)
     if not Ok then Failed=true; break end
     if Message == nil then break end
@@ -194,7 +194,7 @@ end)
             Concurrent = Run("concurrent-connections", f"""
 local Count, Connected = 0, 0
 local Sockets = {{}}
-for Index=1,4 do
+for Index=1,5 do
     task.spawn(function()
         local Socket = Service:ConnectAsync('{Ws}/echo')
         Sockets[Index] = Socket
@@ -225,10 +225,10 @@ Socket:Close(); assert(Socket:ReceiveAsync() == nil)
 """)
             Run("close-after-admitted-sends", f"""
 local Socket = Service:ConnectAsync('{Ws}/ordered-close')
-for Index=1,3 do task.spawn(function() Socket:SendAsync('ordered-' .. tostring(Index)) end) end
+for Index=1,4 do task.spawn(function() Socket:SendAsync('ordered-' .. tostring(Index)) end) end
 task.defer(function() Socket:Close() end)
 local Closed = false
-for Index=1,4 do if Socket:ReceiveAsync() == nil then Closed=true; break end end
+for Index=1,5 do if Socket:ReceiveAsync() == nil then Closed=true; break end end
 assert(Closed)
 """)
             assert [Payload for Path, _Opcode, Payload in Peer.Messages if Path == "/ordered-close"] == [b"ordered-1", b"ordered-2", b"ordered-3"]
@@ -240,7 +240,7 @@ task.defer(function()
     Socket:Close()
 end)
 local Closed = false
-for Index=1,2 do if Socket:ReceiveAsync() == nil then Closed=true; break end end
+for Index=1,3 do if Socket:ReceiveAsync() == nil then Closed=true; break end end
 assert(Closed)
 """)
             assert [Payload for Path, _Opcode, Payload in Peer.Messages if Path == "/outbox"] == [b"admitted"]

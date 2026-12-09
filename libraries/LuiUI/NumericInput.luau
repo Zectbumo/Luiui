@@ -33,7 +33,7 @@ function NumericInput.New(Parent: Instance, Options: Options?): Controller
     local OnChanged: ((number) -> ())? = Settings.OnChanged
     assert(Finite(Minimum) and Finite(Maximum) and Minimum >= -1e12 and Maximum <= 1e12 and Minimum <= Maximum, '[LUI:NumericInput] Range')
     assert(Finite(Step) and Step > 0 and Step <= 2e12 and Finite(Initial) and Initial >= Minimum and Initial <= Maximum, '[LUI:NumericInput] ValueOrStep')
-    assert(type(Label) == 'string' and #Label <= 512 and utf8.len(Label) ~= nil and not string.find(Label, '\0', 1, true), '[LUI:NumericInput] Label')
+    assert(type(Label) == 'string' and #Label <= 512 and utf8.len(Label) ~= nil and not string.find(Label, '\0', 0, true), '[LUI:NumericInput] Label')
     assert(OnChanged == nil or type(OnChanged) == 'function', '[LUI:NumericInput] Callback')
     local Owner = Scope.New()
     local Store = State.New(Initial)

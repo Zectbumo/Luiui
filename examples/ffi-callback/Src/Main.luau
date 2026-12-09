@@ -8,8 +8,8 @@ local Unregister = Fixture:Bind("LuiFfiUnregister", {}, "u32")
 local OnThread = Fixture:Bind("LuiFfiNotifyOnThread", {"pointer", "i32"}, "void")
 local Total = 0
 local Notice = Ffi.Callback({"i32"}, "void", function(Args)
-    if Args[1] < 0 then error("negative notification") end
-    Total += Args[1]
+    if Args[0] < 0 then error("negative notification") end
+    Total += Args[0]
 end)
 assert(Register:Call({Notice}) == 1)
 assert(Emit:Call({12}) == 1)

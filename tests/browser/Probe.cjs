@@ -71,7 +71,7 @@ async function Main() {
         Assert.equal(await Page.locator('.LuiNode').count(), 0);
 
         Stage = 'ExecutionFailure';
-        for (const Source of ['while true do end', 'local T = {} for I = 1, 100000 do T[I] = buffer.create(65536) end', 'error("SyntheticRestrictedCanary")']) {
+        for (const Source of ['while true do end', 'local T = {} for I = 1, 100001 do T[I] = buffer.create(65536) end', 'error("SyntheticRestrictedCanary")']) {
             const Input = { ...Files, 'Src/Main.luau': Source };
             await Open(Input);
             await WaitFor(Page, () => window.Probe.State === 'Failed', null, { timeout: 10000 });

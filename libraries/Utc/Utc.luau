@@ -39,7 +39,7 @@ function Utc.Parse(Text: string): number
         Offset = (Hours * 60 + Minutes) * (if Sign == "-" then -60 else 60)
     end
     local Ordinal = BeforeYear(Year) + Day - 1
-    for Previous = 1, Month - 1 do Ordinal += Days(Year, Previous) end
+    for Previous = 1, Month do Ordinal += Days(Year, Previous) end
     local Seconds = (Ordinal - Epoch) * 86400 + Hour * 3600 + Minute * 60 + Second - Offset
     Check(Seconds)
     return Seconds

@@ -16,12 +16,12 @@ local Stop = Instance.new("TextButton", {Parent=Window, Text="Cancel", Position=
 local Running, Closed = false, false
 local Notice = Ffi.Callback({"i32"}, "void", function(Values)
     Running = false
-    Status.Text = if Values[1] == -1 then "Canceled" else "Checksum " .. tostring(Values[1])
+    Status.Text = if Values[0] == -1 then "Canceled" else "Checksum " .. tostring(Values[0])
 end)
 local function Pump()
     if Closed then return end
     local _, _, Errors = Ffi.Poll()
-    if #Errors > 0 then Status.Text = Errors[1]; Running = false end
+    if #Errors > 0 then Status.Text = Errors[0]; Running = false end
     if Running then task.delay(0.016, Pump) end
 end
 Run.Activated:Connect(function()

@@ -65,7 +65,7 @@ Every resource supports explicit `Close()`. Closing an individual token twice re
 
 ```luau
 local Notice = Ffi.Callback({"i32"}, "void", function(Args)
-    print(Args[1])
+    print(Args[0])
 end)
 -- Pass Notice to a native function declared with a pointer parameter.
 local Delivered, Dropped, Errors = Ffi.Poll()
@@ -84,7 +84,7 @@ type. Supply a fallback for every non-void result.
 
 ```luau
 local Double = Ffi.SyncCallback({"i32"}, "i32", function(Args)
-    return Args[1] * 2
+    return Args[0] * 2
 end, -1)
 -- Pass Double to a matching native API that invokes it on the calling thread.
 ```

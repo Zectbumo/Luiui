@@ -21,7 +21,7 @@ Broken = 'local Text = "😀"; local Broken = )'
 Application = '''--!strict
 local Language = require("@Language/Language")
 local Stdio = require("@Stdio/Stdio")
-local Mode = Stdio.Arguments()[1]
+local Mode = Stdio.Arguments()[0]
 Stdio.SetExitStatus(9)
 local Calls = 0
 local Returned = false

@@ -70,7 +70,7 @@ void OwnerProof() {
     Check(std::string(Lui_GetDiagnosticsJson(Runtime)).find("SYNTHETIC_NATIVE_PRIVATE_CANARY") == std::string::npos,
         "callback error payload absent from diagnostics");
     Run(Runtime,
-        "local S=app:GetService('OwnerProof'); for Index=1,32 do S:Hold(buffer.create(0),nil,function() error('retired callback') end) end\n"
+        "local S=app:GetService('OwnerProof'); for Index=1,33 do S:Hold(buffer.create(0),nil,function() error('retired callback') end) end\n"
         "assert(not pcall(function() S:Hold(buffer.create(0),nil,function() end) end))\n");
     Lui_Destroy(Runtime);
     Lui_PumpNativeDomainV2(Domain);
@@ -120,7 +120,7 @@ void HostRetirement() {
     LuiNativeStatsV2 Stats{sizeof(Stats),2}; Lui_GetNativeStatsV2(Domain,&Stats);
     Check(Stats.Sessions == 1 && Stats.RetiringSessions == 1 && Stats.Leases == 1,"binding lease charges retired session");
     Lui_Pump(Runtime);
-    Run(Runtime,"local Won,Code=RetiredTicket:Cancel(); assert(not Won and Code=='Closed'); local Ok,Failure=pcall(function() app:GetService('OwnerProof'):Hold(buffer.create(0),nil,function() end) end); assert(not Ok and string.find(Failure,'Closed',1,true))");
+    Run(Runtime,"local Won,Code=RetiredTicket:Cancel(); assert(not Won and Code=='Closed'); local Ok,Failure=pcall(function() app:GetService('OwnerProof'):Hold(buffer.create(0),nil,function() end) end); assert(not Ok and string.find(Failure,'Closed',0,true))");
     Check(std::string(Lui_GetExtensionSchemaJson(Runtime)).find("OwnerProof") != std::string::npos,"retired binding metadata remains valid");
     Lui_Destroy(Runtime); Lui_PumpNativeDomainV2(Domain); Lui_GetNativeStatsV2(Domain,&Stats);
     Check(Value.Destroyed == 1 && Stats.Sessions == 0 && Stats.Leases == 0 && Stats.Requests == 0,"VM teardown releases binding lease");

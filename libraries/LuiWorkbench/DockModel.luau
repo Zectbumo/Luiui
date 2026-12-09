@@ -42,7 +42,7 @@ local function Array(Value,Maximum)
     if not Plain(Value) or #Value>Maximum then return false end
     local Count=0
     for Key in Value do
-        if not Integer(Key,1,Maximum) then return false end
+        if not Integer(Key,0,#Value-1) then return false end
         Count+=1
     end
     return Count==#Value
@@ -106,15 +106,15 @@ local function Detach(Layout,Id)
     table.remove(Group.Tabs,Slot)
     if #Group.Tabs==0 then
         SetTree(Layout,Window,Replace(Tree(Layout,Window),Group.Id,nil))
-    elseif Group.Active==Id then Group.Active=Group.Tabs[math.min(Slot,#Group.Tabs)] end
-    return Group.Id,Window,Slot
+    elseif Group.Active==Id then Group.Active=Group.Tabs[math.min(Slot,#Group.Tabs-1)] end
+    return Group.Id,Window,Slot+1
 end
 local function First(Node)
     while Node and Node.Axis do Node=Node.First end
     return Node
 end
 local function Clean(Layout)
-    for I=#Layout.Floats,1,-1 do if not Layout.Floats[I].Tree then table.remove(Layout.Floats,I) end end
+    for I=#Layout.Floats-1,-1,-1 do if not Layout.Floats[I].Tree then table.remove(Layout.Floats,I) end end
 end
 local function Forget(Layout,Id)
     for I,H in Layout.Hidden or {} do
@@ -221,7 +221,7 @@ function DockModel.New(): Model
     function Value:Find(Id) return WithId(Current,Id) end
     function Value:GetLocation(Id)
         local G,W=WithPanel(Current,Id)
-        if G then return G.Id,W,table.find(G.Tabs,Id) end
+        if G then return G.Id,W,table.find(G.Tabs,Id)+1 end
         return nil,nil,nil
     end
     function Value:IsVisible(Id)
@@ -252,14 +252,15 @@ function DockModel.New(): Model
         if not Target then Target=First(Tree(Layout,Window)) end
         if Side=="Tab" and Target and Target.Axis then return nil,"ExpectedGroup" end
         if Index and (Side~="Tab" or not Integer(Index,1,(Target and #Target.Tabs or 0)+1)) then return nil,"InvalidIndex" end
+        local InsertAt=if Index then Index-1 else nil
         local Origin,Source=WithPanel(Layout,Id)
         local Group
         if Target==Origin and Origin then
             if Side=="Tab" then
-                if Index then
+                if InsertAt then
                     local Old=table.find(Origin.Tabs,Id)
                     table.remove(Origin.Tabs,Old)
-                    table.insert(Origin.Tabs,if Index>Old then Index-1 else Index,Id)
+                    table.insert(Origin.Tabs,if InsertAt>Old then InsertAt-1 else InsertAt,Id)
                 end
                 Origin.Active=Id; Group=Origin
             elseif #Origin.Tabs==1 then return nil,"OnlyTab" end
@@ -272,7 +273,7 @@ function DockModel.New(): Model
             if not Target then
                 Group=NewGroup(Layout,Id); SetTree(Layout,Window,Group)
             elseif Side=="Tab" then
-                Group=Target; table.insert(Group.Tabs,Index or #Group.Tabs+1,Id); Group.Active=Id
+                Group=Target; table.insert(Group.Tabs,InsertAt or #Group.Tabs,Id); Group.Active=Id
             else
                 Group=NewGroup(Layout,Id)
                 local Before=Side=="Left" or Side=="Top"
@@ -369,7 +370,7 @@ function DockModel.New(): Model
         local Slot=if G.Id==F.OriginGroup then math.min(F.OriginSlot or #G.Tabs+1,#G.Tabs+1) else #G.Tabs+1
         local Active=First(F.Tree).Active
         Walk(F.Tree,function(N)
-            if N.Tabs then for _,Id in N.Tabs do table.insert(G.Tabs,Slot,Id); Slot+=1 end end
+            if N.Tabs then for _,Id in N.Tabs do table.insert(G.Tabs,Slot-1,Id); Slot+=1 end end
             return false
         end)
         G.Active=Active
@@ -392,7 +393,7 @@ function DockModel.New(): Model
     local function Minimum(N)
         if N.Tabs then
             local W,H=1,1
-            for _,Id in N.Tabs do local M=Registry[Id]; W=math.max(W,M[1]); H=math.max(H,M[2]) end
+            for _,Id in N.Tabs do local M=Registry[Id]; W=math.max(W,M[0]); H=math.max(H,M[1]) end
             return W,H+32
         end
         local A,B=Minimum(N.First); local C,D=Minimum(N.Second)

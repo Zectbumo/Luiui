@@ -491,8 +491,8 @@ static int WebSocketDenseArray(lua_State* State, int Table, int Max) {
     const int Count = lua_objlen(State, Table); if (Count > Max) luaL_error(State, "[LUI:WebSocket] InvalidOptions");
     int Fields = 0; lua_pushnil(State);
     while (lua_next(State, Table)) {
-        double Key = lua_type(State, -2) == LUA_TNUMBER ? lua_tonumber(State, -2) : 0;
-        if (!std::isfinite(Key) || std::floor(Key) != Key || Key < 1 || Key > Count || ++Fields > Max)
+        double Key = lua_type(State, -2) == LUA_TNUMBER ? lua_tonumber(State, -2) : -1;
+        if (!std::isfinite(Key) || std::floor(Key) != Key || Key < 0 || Key >= Count || ++Fields > Max)
             luaL_error(State, "[LUI:WebSocket] InvalidOptions");
         lua_pop(State, 1);
     }
@@ -544,7 +544,7 @@ static int ConnectWebSocketImpl(lua_State* State) {
         lua_getfield(State, 3, "Protocols");
         if (!lua_isnil(State, -1)) {
             luaL_checktype(State, -1, LUA_TTABLE); int Table = lua_gettop(State), Count = WebSocketDenseArray(State, Table, 16);
-            for (int Index = 1; Index <= Count; ++Index) {
+            for (int Index = 0; Index < Count; ++Index) {
                 lua_rawgeti(State, Table, Index); size_t Bytes = 0; auto Text = luaL_checklstring(State, -1, &Bytes);
                 if (Bytes > 128) return Raise(State, "[LUI:WebSocket] InvalidOptions"); Protocols.emplace_back(Text, Bytes); lua_pop(State, 1);
             }
@@ -552,7 +552,7 @@ static int ConnectWebSocketImpl(lua_State* State) {
         lua_pop(State, 1); lua_getfield(State, 3, "Headers");
         if (!lua_isnil(State, -1)) {
             luaL_checktype(State, -1, LUA_TTABLE); int Table = lua_gettop(State), Count = WebSocketDenseArray(State, Table, 32); size_t Bytes = 0;
-            for (int Index = 1; Index <= Count; ++Index) {
+            for (int Index = 0; Index < Count; ++Index) {
                 lua_rawgeti(State, Table, Index); luaL_checktype(State, -1, LUA_TTABLE); int Field = lua_gettop(State);
                 auto Name = WebSocketString(State, Field, "Name"); auto Value = WebSocketString(State, Field, "Value");
                 Bytes += Name.size() + Value.size(); if (Bytes > 16384) return Raise(State, "[LUI:WebSocket] InvalidOptions");

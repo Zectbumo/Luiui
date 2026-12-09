@@ -18,7 +18,7 @@ int main() {
         Check(ConfigureBoundedTasks(Runtime, 4) && !ConfigureBoundedTasks(Runtime, 4));
         Check(Lui_RunScript(Runtime,
             "local Ok,Failure=pcall(function() return app:GetService('WebSocketService') end); "
-            "assert(not Ok and string.find(Failure,'NetworkClientRequired',1,true))", "MobileNetworkRefusal"));
+            "assert(not Ok and string.find(Failure,'NetworkClientRequired',0,true))", "MobileNetworkRefusal"));
         Check(Lui_RunScript(Runtime,
             "assert(not pcall(task.delay,31536001,function() end)); "
             "assert(not pcall(task.delay,math.huge,function() end))", "DelayLimit"));
@@ -57,7 +57,7 @@ int main() {
         Lui_Destroy(Runtime); // includes unprocessed round/future references
         // Legacy behavior remains unlimited and whole-round, nested next-round.
         Runtime = Lui_CreateWithPolicy(&Policy); Check(Runtime);
-        Check(Lui_RunScript(Runtime, "N=0; for I=1,100 do task.defer(function() N+=1 end) end", "Legacy"));
+        Check(Lui_RunScript(Runtime, "N=0; for I=1,101 do task.defer(function() N+=1 end) end", "Legacy"));
         Check(Lui_Pump(Runtime) == 100);
         Check(Lui_RunScript(Runtime, "assert(N==100)", "LegacyResult"));
         Check(Lui_HasPendingWorkV1(Runtime) == 0);

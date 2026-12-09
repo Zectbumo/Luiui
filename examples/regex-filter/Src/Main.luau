@@ -4,7 +4,7 @@ local Stdio = require("@Stdio/Stdio")
 local Args = Stdio.Arguments()
 Stdio.SetExitStatus(2)
 if #Args ~= 1 then return end
-local Pattern = Regex.Compile(Args[1])
+local Pattern = Regex.Compile(Args[0])
 local function Read()
     Stdio.ReadLine(4096, function(Status, Line)
         if Status == "Eof" then Pattern:Close(); Stdio.SetExitStatus(0); return end

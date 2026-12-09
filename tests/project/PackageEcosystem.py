@@ -193,7 +193,7 @@ print("[LUI:PackageFixture] PASS")
                 'local Crypto = require("@CryptoWrapper/Main")\n'
                 'local Digest = Crypto.Sha256("abc")\n'
                 'local Hex = ""\n'
-                'for Index = 1, #Digest do Hex ..= string.format("%02x", string.byte(Digest, Index)) end\n'
+                'for Index = 0, #Digest do Hex ..= string.format("%02x", string.byte(Digest, Index)) end\n'
                 'assert(Hex == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")\n'
                 'print("[LUI:PackageFixture] NATIVE PASS")\n', encoding="utf-8")
             Write(NativeApp / "LuiDependencies.json", {"SchemaVersion": 1, "Dependencies": {"CryptoWrapper": "*"}})

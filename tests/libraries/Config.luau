@@ -10,7 +10,7 @@ for _, Bad in {"[]", "null", '{"X":1}', '{"Name":null}', '{"Enabled":1}', '{"Ret
     assert(not pcall(Config.Decode, Bad, Defaults))
 end
 local Fields: Config.Settings = {}
-for Index = 1, 64 do Fields["Field" .. tostring(Index)] = Index end
+for Index = 1, 65 do Fields["Field" .. tostring(Index)] = Index end
 assert(Config.Decode("{}", Fields).Field64 == 64)
 Fields.Field65 = false
 assert(not pcall(Config.Decode, "{}", Fields))
@@ -19,4 +19,4 @@ assert(not pcall(Config.Decode, "{}", {Invalid = math.huge}))
 assert(not pcall(Config.Decode, "{}", {Name = string.rep("x", 4097)}))
 local Canary = "sensitive-private-value"
 local Ok, Failure = pcall(Config.Decode, '{"' .. Canary .. '":false}', Defaults)
-assert(not Ok and not string.find(tostring(Failure), Canary, 1, true))
+assert(not Ok and not string.find(tostring(Failure), Canary, 0, true))

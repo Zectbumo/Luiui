@@ -109,7 +109,7 @@ static void Cases(const Fs::path& Suite) {
             local Counter = require('./Counter')
             assert(require('./False') == false and require('./Sub/../False.luau') == false and Counter.False == 1)
             local Data = require('./Data'); assert(Data == require('./Data.luau') and Data.Read() == 'Data' and Private == 'Entry')
-            for I=1,2 do local Ok,E=pcall(require,'./Failed'); assert(not Ok and E=='[LUI:Modules] LoadFailed') end
+            for I=1,3 do local Ok,E=pcall(require,'./Failed'); assert(not Ok and E=='[LUI:Modules] LoadFailed') end
             assert(Counter.Failed == 1)
             for _,Name in {'Nil','Empty','Multiple'} do
                 local Ok,E=pcall(require,'./'..Name); assert(not Ok and E=='[LUI:Modules] InvalidResult')
@@ -195,7 +195,7 @@ static void Cases(const Fs::path& Suite) {
     )";
     for (const auto& Pair:Guards) {
         GuardFiles[Pair.first+".luau"]="local Shared=require('./Shared'); "+Pair.second+"; return true";
-        Main+="for I=1,2 do local Ok,E=pcall(require,'./"+Pair.first+"'); assert(not Ok and E=='[LUI:Modules] InitializationEffect') end\n";
+        Main+="for I=1,3 do local Ok,E=pcall(require,'./"+Pair.first+"'); assert(not Ok and E=='[LUI:Modules] InitializationEffect') end\n";
     }
     GuardFiles["Yield.luau"]="coroutine.yield(); return true";
     Main+="local Ok,E=pcall(require,'./Yield'); assert(not Ok and E=='[LUI:Modules] YieldNotAllowed')\n";
@@ -252,7 +252,7 @@ static void Cases(const Fs::path& Suite) {
     { Recorder Value; Run(Quota,Value,false,"LimitExceeded"); }
     // Each initializer fits by itself; nested evaluation must spend one shared
     // execution budget rather than resetting it at every require.
-    const std::string Work="local N=0; for I=1,100 do N+=I end; ";
+    const std::string Work="local N=0; for I=1,101 do N+=I end; ";
     Fixture SingleQuota(Suite/"SingleQuota",{{"Main.luau","require('./Work')"},{"Work.luau",Work+"return true"}});
     SingleQuota.Manifest["Sandbox"]={{"MaxMemoryBytes",1024*1024},{"MaxInterrupts",500}};
     { Recorder Value; Run(SingleQuota,Value); }

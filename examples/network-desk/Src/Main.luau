@@ -99,7 +99,7 @@ local function Request(Action: (Token: HttpCancellationToken) -> string)
 end
 local function Button(Name: string, Text: string, Index: number, Action: () -> ())
     local Value = Instance.new('TextButton', {Parent = Root, Name = Name, Text = Text, TextSize = 13,
-        Position = UDim2.new((Index - 1) / 6, 20, 0, 126), Size = UDim2.new(1 / 6, -24, 0, 38)})
+        Position = UDim2.new(Index / 6, 20, 0, 126), Size = UDim2.new(1 / 6, -24, 0, 38)})
     Value.Activated:Connect(Action)
 end
 Button('Echo', 'Send JSON', 1, function()

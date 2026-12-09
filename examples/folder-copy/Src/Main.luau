@@ -8,10 +8,10 @@ local Picker = Files.New(app:GetService("FileService"))
 Picker:OpenFolder(function(Folder)
     if not Folder then return end
     local Root = Folder
-    Root:Open(Args[1],function(Input)
+    Root:Open(Args[0],function(Input)
         if not Input then Picker:Dispose(); return end
         local Source = Input
-        Root:OpenOutput(Args[2],function(Target)
+        Root:OpenOutput(Args[1],function(Target)
             if not Target then Picker:Dispose(); return end
             Files.Copy(Source,Target,function(Failure)
                 Picker:Dispose()

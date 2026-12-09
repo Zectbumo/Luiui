@@ -132,7 +132,7 @@ NewView = function()
 end
 for Index, Entry in {{'View.New', 'Open shared note / another view'}, {'Note.Save', 'Save shared note'},
     {'Workspace.Save', 'Save workspace'}, {'View.Theme', 'Switch theme'}, {'Note.Discard', 'Discard unsaved edits'}} do
-    Button(Root, Entry[1], Entry[2], 70 + (Index - 1) * 52, function() Execute(Entry[1]) end)
+    Button(Root, Entry[0], Entry[1], 70 + Index * 52, function() Execute(Entry[0]) end)
 end
 Main.Shortcut:Connect(function(Input) Registry:Dispatch(Input) end)
 Main.CloseRequested:Connect(function()
@@ -174,7 +174,7 @@ Settings:Read(function(Bytes, Failure)
         end
     end
     LayoutLoading = false; Paint(Root)
-    for _ = 1, Count do NewView() end
+    for _ = 0, Count do NewView() end
     if NoteFailure then Report('Saved note could not be read: ' .. NoteFailure .. '. Saving a replacement requires Discard unsaved edits.')
     else Report(if Failure then 'Workspace storage unavailable. This session still works.' else 'Ready. All views edit the same note. Save note and Save workspace are separate actions.') end
 end)

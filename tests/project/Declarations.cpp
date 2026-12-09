@@ -33,7 +33,7 @@ static Json Manifest() {
 }
 static void Fixture(const Fs::path& Root) {
     Write(Root/"Types/Host.json",Declaration().dump(2)); Write(Root/"lui.json",Manifest().dump());
-    Write(Root/"Src/Main.luau","local Service=app:GetService('Telemetry'); local Count:number=Service:Count('demo'); Service:Clear(); local W:Window=app:GetService('WindowService'):GetWindows()[1]; local C=Service.Changed:Connect(function(N:number,Ready:boolean) end); C:Disconnect()");
+    Write(Root/"Src/Main.luau","local Service=app:GetService('Telemetry'); local Count:number=Service:Count('demo'); Service:Clear(); local W:Window=app:GetService('WindowService'):GetWindows()[0]; local C=Service.Changed:Connect(function(N:number,Ready:boolean) end); C:Disconnect()");
     Write(Root/"Src/Factory.luau","return function() return app:GetService('Telemetry'):Count('module') end");
 }
 static void Bad(const Fs::path& Root,Json Value,const char* Code="InvalidDeclaration") {

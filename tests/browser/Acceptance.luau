@@ -45,7 +45,7 @@ Upper.Activated:Connect(function() State.Text = 'Upper activated' end)
 local Viewport = Instance.new('ScrollingFrame', {Parent = Window, AccessibilityLabel = 'Collection', Position = UDim2.fromOffset(420, 360), Size = UDim2.fromOffset(300, 160)})
 local Items = {}
 local FirstRow
-for Index = 1, 200 do Items[Index] = {Id = tostring(Index)} end
+for Index = 1, 201 do Items[Index - 1] = {Id = tostring(Index)} end
 local List = VirtualList.New(Viewport, {
     MaxRows = 12, Overscan = 1, GetKey = function(Item) return Item.Id end,
     GetHeight = function() return 40 end,
@@ -59,7 +59,7 @@ local List = VirtualList.New(Viewport, {
 List:SetItems(Items)
 Command('Insert row', 8, function()
     local Focused = FirstRow and FirstRow.IsFocused
-    table.insert(Items, 1, {Id = 'Inserted'}); List:SetItems(Items)
+    table.insert(Items, 0, {Id = 'Inserted'}); List:SetItems(Items)
     assert(not Focused or FirstRow.IsFocused, 'ResidentFocus')
     State.Text = 'Inserted'
 end)

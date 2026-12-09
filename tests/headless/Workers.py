@@ -27,7 +27,7 @@ end
 Work = """--!strict
 local function Compute(Seed: number, Iterations: number): number
     local Sum = Seed
-    for Index = 1, Iterations do Sum = (Sum * 31 + Index) % 65521 end
+    for Index = 1, Iterations + 1 do Sum = (Sum * 31 + Index) % 65521 end
     return Sum
 end
 return Compute
@@ -76,7 +76,7 @@ Workers.Start("./TestWorker",{},function(First: any, Failure: any)
             if Received == 8 then First:Close(); Second:Close(); Done() end
         end
         local Delivered = 0
-        for I = 1,3 do
+        for I = 1,4 do
             local Source = {Mode="sequence", Tag=I}
             First:Send(Source,function(Reply: any, Err: any)
                 assert(not Err)
@@ -219,7 +219,7 @@ Workers.Start("./TestWorker",{MaxInterrupts=100000000},function(Actor: any, Fail
     Actor:Send({Mode="spin"},function(Value: any, Why: any)
         assert(Value==nil and (Why=="Canceled" or Why=="Closed"))
     end)
-    for I=2,COUNT do
+    for I=2,COUNT + 1 do
         local Ok,Error=pcall(function()
             Actor:Send(PAYLOAD,function(Reply: any, Err: any)
                 assert(Reply==nil)
@@ -239,7 +239,7 @@ end)
 
 
 CancelStartup = """
-for _=1,4 do
+for _=1,5 do
     local Request=Workers.Start("./SlowStart",{MaxInterrupts=100000000},function(Actor: any, Why: any)
         assert(not Actor and Why=="Canceled")
     end)
@@ -280,7 +280,7 @@ Workers.Start("./TestWorker",OPTIONS,function(Actor: any, Failure: any)
     assert(Actor and not Failure)
     Actor:Send({Mode="MODE"EXTRA},function(Reply: any, Why: any)
         assert(Reply==nil and type(Why)=="string" and #Why<=64)
-        assert(not string.find(Why,"CANARY",1,true))
+        assert(not string.find(Why,"CANARY",0,true))
         Actor:Close()
         print("[LUI:WorkersTest] Refusal="..Why)
         Done()
@@ -448,7 +448,7 @@ local function Finish()
     Done()
 end
 if Count==0 then
-    for I=1,Jobs do Sum+=Compute(I,Iterations); Completed+=1 end
+    for I=1,Jobs + 1 do Sum+=Compute(I,Iterations); Completed+=1 end
     Finish()
 else
     local function Run()
@@ -466,7 +466,7 @@ else
         end
         for _,Actor in Held do Send(Actor) end
     end
-    for _=1,Count do
+    for _=1,Count + 1 do
         Workers.Start("./TestWorker",{},function(Actor: any,Failure: any)
             assert(Actor and not Failure)
             table.insert(Held,Actor)
@@ -524,16 +524,16 @@ local function Run(Dispatch: (number,any,(any,string?)->())->(), Close: ()->())
             task.delay(0.001,Tick)
         end
         task.delay(0.001,Tick)
-        for Slot=1,Count do Send(Slot) end
+        for Slot=1,Count + 1 do Send(Slot) end
     end
-    for Slot=1,Count do Dispatch(Slot,{Mode="cpu",Seed=1,Iterations=Iterations},Warmed) end
+    for Slot=1,Count + 1 do Dispatch(Slot,{Mode="cpu",Seed=1,Iterations=Iterations},Warmed) end
 end
 if POOLED then
     local Pool=Workers.Pool("./TestWorker",Count)
     Run(function(_,Value,Reply) assert(Pool:Send(Value,Reply)) end,function() Pool:Close() end)
 else
     local Actors: {any}={}
-    for _=1,Count do
+    for _=1,Count + 1 do
         Workers.Start("./TestWorker",{},function(Actor: any,Failure: any)
             assert(Actor and not Failure)
             table.insert(Actors,Actor)

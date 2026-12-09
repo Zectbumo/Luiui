@@ -23,7 +23,7 @@ local function Finite(Value: any): boolean
 end
 local function Id(Value: any): boolean
     return type(Value) == 'string' and #Value > 0 and #Value <= 128
-        and utf8.len(Value) ~= nil and not string.find(Value, '\0', 1, true)
+        and utf8.len(Value) ~= nil and not string.find(Value, '\0', 0, true)
 end
 local function Side(Value: string): boolean return Value == 'Left' or Value == 'Right' end
 
@@ -38,7 +38,7 @@ function Workspace.New(): Model
     local function Reconcile()
         for _, Name in {'Left', 'Right'} do
             local Current = Active[Name]
-            if not Current or not table.find(Groups[Name], Current) then Active[Name] = Groups[Name][1] end
+            if not Current or not table.find(Groups[Name], Current) then Active[Name] = Groups[Name][0] end
         end
     end
     function Value.Add(_Self: any, Key: string, Name: string?)
@@ -64,7 +64,7 @@ function Workspace.New(): Model
         assert(Finite(At) and At % 1 == 0 and At >= 1 and At <= Maximum, '[LUI:Workspace] InvalidIndex')
         local Before = table.find(Groups[Previous], Key)
         if Before then table.remove(Groups[Previous], Before) end
-        table.insert(Groups[Zone], At, Key); Known[Key] = Zone; Active[Zone] = Key; Reconcile()
+        table.insert(Groups[Zone], At - 1, Key); Known[Key] = Zone; Active[Zone] = Key; Reconcile()
     end
     function Value.Activate(_Self: any, Key: string)
         Live()
@@ -99,7 +99,7 @@ function Workspace.New(): Model
             local Entries = 0
             for Key, Item in Items do
                 Entries += 1
-                if not Finite(Key) or Key % 1 ~= 0 or Key < 1 or Key > Length
+                if not Finite(Key) or Key % 1 ~= 0 or Key < 0 or Key >= Length
                     or not Id(Item) or not Known[Item] or Seen[Item] then return false, 'InvalidLayout' end
                 Seen[Item] = Zone
             end
@@ -138,16 +138,16 @@ function Workspace.New(): Model
     function Value.Decode(Self: any, Bytes: string): (boolean, string?)
         Live()
         if type(Bytes) ~= 'string' or #Bytes > 8192 then return false, 'InvalidLayout' end
-        local Offset = 1
+        local Offset = 0
         local function Field(): string?
-            local Finish = string.find(Bytes, ':', Offset, true)
-            if not Finish or Finish - Offset > 3 then return nil end
-            local Digits = string.sub(Bytes, Offset, Finish - 1)
+            local Colon, Start = string.find(Bytes, ':', Offset, true)
+            if not Colon or not Start or Colon - Offset > 3 then return nil end
+            local Digits = string.sub(Bytes, Offset, Colon)
             if not string.match(Digits, '^%d+$') then return nil end
             local Length = tonumber(Digits)
-            if not Length or Length > 128 or Finish + Length > #Bytes then return nil end
-            local Result = string.sub(Bytes, Finish + 1, Finish + Length)
-            Offset = Finish + Length + 1
+            if not Length or Length > 128 or Start + Length > #Bytes then return nil end
+            local Result = string.sub(Bytes, Start, Start + Length)
+            Offset = Start + Length
             return Result
         end
         if Field() ~= 'LUIW1' then return false, 'InvalidLayout' end
@@ -160,13 +160,13 @@ function Workspace.New(): Model
         for _, Zone in {'Left', 'Right'} do
             local Length = tonumber(Field() or '')
             if not Length or Length % 1 ~= 0 or Length < 0 or Length > 32 then return false, 'InvalidLayout' end
-            for _ = 1, Length do
+            for _ = 0, Length do
                 local Key = Field()
                 if not Key then return false, 'InvalidLayout' end
                 table.insert(Next[Zone], Key)
             end
         end
-        if Offset ~= #Bytes + 1 then return false, 'InvalidLayout' end
+        if Offset ~= #Bytes then return false, 'InvalidLayout' end
         return Self:Restore(Next)
     end
     function Value.Dispose(_Self: any)

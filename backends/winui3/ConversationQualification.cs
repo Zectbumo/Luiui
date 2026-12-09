@@ -122,7 +122,7 @@ internal sealed partial class WinUIBackend
         if (Native.Lui_RegisterAsset(Host.Runtime, "Invalid.png") != 1) throw new InvalidOperationException("ImageOwnership");
         Host.ImageBytes.Add("Invalid.png", Array.Empty<byte>());
         void Run(string Source) {if (Native.Lui_RunScript(Host.Runtime, Source, "ImageOwnership") != 1) throw new InvalidOperationException("ImageOwnership");}
-        Run("Images={}; for Index=1,9 do Images[Index]=Instance.new('ImageLabel',{Source='Image'..Index..'.png'}) end; Invalid=Instance.new('ImageLabel',{Source='Invalid.png'})");
+        Run("Images={}; for Index=1,10 do Images[Index]=Instance.new('ImageLabel',{Source='Image'..Index..'.png'}) end; Invalid=Instance.new('ImageLabel',{Source='Invalid.png'})");
         for (int Step = 0; Step < 500 && Host.ImageRequests.Count != 0; Step++) {await Task.Delay(10); Host.Pump();}
         if (Host.ImageRequests.Count != 0 || Host.ImageCacheBytes > MaxImageCacheBytes) throw new InvalidOperationException("ImageOwnership");
         Run("local Ready,Failed=0,0; for _,Image in Images do if Image.LoadState=='Ready' then Ready+=1 else Failed+=1 end end; assert(Ready==8 and Failed==1 and Invalid.LoadState=='Failed'); for _,Image in Images do Image:Destroy() end; Invalid:Destroy(); Pending=Instance.new('ImageLabel',{Source='Image1.png'}); Pending:Destroy(); Pending:Destroy()");

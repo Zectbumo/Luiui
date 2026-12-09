@@ -114,7 +114,7 @@ int TestUdp() {
         ExpectError('MessageTooLarge', function() Receiver:SendToAsync(Sender.LocalEndpoint, string.rep('x', 9)) end)
         ExpectError('MessageTooLarge', function() Sender:SendToAsync(Receiver.LocalEndpoint, buffer.create(65508)) end)
         task.spawn(function()
-            for Index = 1, 3 do
+            for Index = 1, 4 do
                 ExpectError('MessageTooLarge', function() Receiver:ReceiveFromAsync() end)
                 assert(Receiver.IsOpen)
                 Receiver:SendToAsync(Sender.LocalEndpoint, 'ack')
@@ -170,7 +170,7 @@ int TestUdp() {
             {Port = 0, Address = '127.0.0.1\0suffix'},
         } do assert(not pcall(function() Network:BindUdp(Options) end)) end
         local Sockets = {}
-        for Index = 1, 16 do Sockets[Index] = Network:BindUdp({Port = 0}) end
+        for Index = 1, 17 do Sockets[Index] = Network:BindUdp({Port = 0}) end
         local Ok, Error = pcall(function() Network:BindUdp({Port = 0}) end)
         assert(not Ok and string.find(Error, 'TooManySockets'))
         local Duplicate, BindError = pcall(function() Network:BindUdp({Port = Sockets[1].LocalEndpoint.Port}) end)
@@ -221,11 +221,11 @@ int TestUdp() {
         end
         -- Native results cannot drain while this batch of owner tasks runs.
         -- Empty sends count as operations, even though they cost no payload bytes.
-        for Index = 1, 16 do
+        for Index = 1, 17 do
             local Socket = Network:BindUdp({Port = 0})
             Sockets[Index] = Socket
             task.spawn(function() Complete(function() Socket:ReceiveFromAsync() end) end)
-            for Send = 1, 7 do
+            for Send = 1, 8 do
                 task.spawn(function() Complete(function() Socket:SendToAsync(Socket.LocalEndpoint, '') end) end)
             end
         end
@@ -282,7 +282,7 @@ int TestUdp() {
     LuiCapabilityDeclarationV1 Grant{sizeof(Grant), LUI_EXTENSION_ABI_VERSION, UdpGrants};
     Failures += CheckUdp(Lui_DeclareCapabilities(Runtime, &Grant) == 1 && Lui_RunScript(Runtime, R"(
         local Network = app:GetService('NetworkService')
-        for Index = 1, 16 do
+        for Index = 1, 17 do
             local Socket = Network:BindUdp({Port = 0})
             task.spawn(function() Socket:ReceiveFromAsync() end)
         end

@@ -10,6 +10,13 @@ LUI is currently experimental at version `0.0.1`. The implemented API is listed 
 - `InputBegan`, `InputChanged`, and `InputEnded` now accept keyboard as well as pointer events. Applications that read pointer-only fields must narrow on `Event.Device ~= "Keyboard"`. Pointer `InputEnded` adds `IsCanceled` so release and cancellation are distinguishable.
 - Platform capabilities are queried through `PlatformService:Supports()`. A missing capability returns `false`; portable APIs may not silently depend on a platform-specific feature.
 
+## Migrating applications to Luaua
+
+- Start dense tables and vararg positions at `0`. Native methods such as `GetChildren()` and `GetWindows()` and library methods such as `Stdio.Arguments()` return zero-based arrays. Append with `table.insert(Items, Value)` or assign `Items[#Items] = Value`.
+- Use exclusive ends for numeric `for` loops and standard-library ranges. For example, `for Index = 0, #Items do` visits every item, and `string.sub(Text, 0, 3)` takes up to three bytes. `string.find` returns the first byte offset and the exclusive end.
+- Existing library-specific positions follow their documented contracts. Regex spans are one-based and inclusive, source diagnostics have one-based UTF-16 positions, and Workbench tab positions and saved dock slots are one-based. Buffer and native text offsets retain their existing units.
+- Rebuild project and browser packages from migrated source with the compiler pinned in `cmake/Dependencies.json`. Luaua bytecode is incompatible with upstream Luau bytecode.
+
 ## Versions
 
 The optional trusted host seam in `native/abi/LuiOwnerWake.h` has its own exact

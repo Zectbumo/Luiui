@@ -19,7 +19,7 @@ export type Registry = {
 
 local function Text(Value: any, Limit: number): boolean
     return type(Value) == 'string' and #Value > 0 and #Value <= Limit
-        and utf8.len(Value) ~= nil and not string.find(Value, '\0', 1, true)
+        and utf8.len(Value) ~= nil and not string.find(Value, '\0', 0, true)
 end
 local function Same(Left: Shortcut, Right: Shortcut): boolean
     return Left.Key == Right.Key and (Left.Control == true) == (Right.Control == true)
@@ -95,7 +95,7 @@ function Commands.New(): Registry
             local Haystack = string.lower(Entry.Label .. ' ' .. Entry.Id .. ' ' .. (Entry.Category or ''))
             local Match = true
             for Token in string.gmatch(Search, '%S+') do
-                if not string.find(Haystack, Token, 1, true) then Match = false; break end
+                if not string.find(Haystack, Token, 0, true) then Match = false; break end
             end
             if Match and #Rows < Maximum and Alive and Entries[Entry.Id] == Entry then
                 local Available = Enabled(Entry)

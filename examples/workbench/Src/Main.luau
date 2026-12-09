@@ -89,7 +89,7 @@ local function PaletteRows()
     if PaletteOwner then PaletteOwner:Dispose() end
     PaletteOwner = Scope.New()
     for Index, Entry in Registry:List(Search.Text, 8) do
-        local Value = Button(Choices, Entry.Label, 'Command-' .. Entry.Id, 0, (Index - 1) * 39, 458, function()
+        local Value = Button(Choices, Entry.Label, 'Command-' .. Entry.Id, 0, Index * 39, 458, function()
             Palette.Visible = false
             local Ok, Failure = Registry:Execute(Entry.Id)
             if not Ok then Status.Text = 'Command unavailable: ' .. tostring(Failure) end
@@ -132,7 +132,7 @@ Render = function()
     local Opened = Buffers:List()
     for Index, Document in Opened do
         Button(Tabs, (if Document.Dirty then '* ' else '') .. Document.Label,
-            'Tab-' .. Document.Id, (Index - 1) * 126, 0, 120, function() Select(Document.Id) end, TabOwner)
+            'Tab-' .. Document.Id, Index * 126, 0, 120, function() Select(Document.Id) end, TabOwner)
     end
     Tabs.CanvasSize = UDim2.fromOffset(#Opened * 126, 38)
     local Document = if Selected ~= '' then Buffers:Get(Selected) else nil
@@ -163,7 +163,7 @@ Registry:Register({Id = 'Document.Close', Label = 'Close selected note', Enabled
         if not Closed then Status.Text = 'Close refused: ' .. tostring(Failure) .. '. Save before closing.'; return end
         Loading[Id] = nil; Stores[Id]:Dispose(); Stores[Id] = nil
         PresentationRevision += 1
-        Layout:Remove(Id); local Opened = Buffers:List(); Selected = if Opened[1] then Opened[1].Id else ''
+        Layout:Remove(Id); local Opened = Buffers:List(); Selected = if Opened[0] then Opened[0].Id else ''
         Status.Text = 'Document closed.'; Render()
     end})
 Registry:Register({Id = 'Document.Discard', Label = 'Discard changes and close selected note', Enabled = function() return Ready and Selected ~= '' end,
@@ -173,7 +173,7 @@ Registry:Register({Id = 'Document.Discard', Label = 'Discard changes and close s
         if not Closed then Status.Text = 'Discard refused: ' .. tostring(Failure); return end
         Loading[Id] = nil; Stores[Id]:Dispose(); Stores[Id] = nil; Layout:Remove(Id)
         PresentationRevision += 1
-        local Opened = Buffers:List(); Selected = if Opened[1] then Opened[1].Id else ''
+        local Opened = Buffers:List(); Selected = if Opened[0] then Opened[0].Id else ''
         Status.Text = 'Discarded changes in ' .. Id .. '.'; Render()
     end})
 Registry:Register({Id = 'Workspace.Move', Label = 'Move tab to other pane', Enabled = function() return Ready and Selected ~= '' end,
@@ -205,8 +205,8 @@ Registry:Register({Id = 'View.Commands', Label = 'Show command palette', Shortcu
     Execute = function() Palette.Visible = not Palette.Visible; if Palette.Visible then Search.Text = ''; PaletteRows(); Search:Focus() end end})
 for Index, Entry in {{'Document.Save', 'Save note'}, {'Document.Close', 'Close'}, {'Workspace.Move', 'Other pane'},
     {'Workspace.Save', 'Save layout'}, {'Workspace.Restore', 'Restore'}, {'View.Theme', 'Theme'}, {'View.Commands', 'Commands'}} do
-    Button(Toolbar, Entry[2], Entry[1], (Index - 1) * 112, 0, 104, function()
-        local Ok, Failure = Registry:Execute(Entry[1]); if not Ok then Status.Text = 'Command unavailable: ' .. tostring(Failure) end
+    Button(Toolbar, Entry[1], Entry[0], Index * 112, 0, 104, function()
+        local Ok, Failure = Registry:Execute(Entry[0]); if not Ok then Status.Text = 'Command unavailable: ' .. tostring(Failure) end
     end)
 end
 for Name, Editor in Editors do
@@ -266,7 +266,7 @@ task.defer(function()
     Ready = true
     Open(1); Open(2); Open(3)
     local Items = {}
-    for Index = 1, 1000 do table.insert(Items, {Id = tostring(Index), Index = Index}) end
+    for Index = 1, 1001 do table.insert(Items, {Id = tostring(Index), Index = Index}) end
     Navigation = VirtualList.New(NavigationView, {MaxRows = 24, Overscan = 1,
         GetKey = function(Item: any) return Item.Id end,
         GetHeight = function() return 42 end,

@@ -4,7 +4,7 @@ local function Reject(Callback: () -> any, Code: string?)
     local Ok, Error = pcall(Callback)
     assert(not Ok)
     if Code then assert(Error == "[LUI:Json] " .. Code) end
-    assert(not string.find(tostring(Error), "SENSITIVE_RESPONSE_CANARY", 1, true))
+    assert(not string.find(tostring(Error), "SENSITIVE_RESPONSE_CANARY", 0, true))
 end
 assert(Json.Encode(-0.0) == "-0.0" and 1 / Json.Decode("-0.0") < 0)
 assert(Json.Version == "0.1.0")
@@ -14,13 +14,13 @@ assert(Json.Encode(Json.Decode("[]")) == "[]" and Json.Encode(Json.Decode("{}"))
 assert(Json.Encode({B = 2, A = 1}) == '{"A":1,"B":2}')
 assert(Json.Decode("null") == Json.Null and Json.Encode(Json.Null) == "null")
 assert(Json.Decode("false") == false and Json.Decode("true") == true)
-assert(Json.Decode(" \n\t\r[-0,1.5,2e2,-3E-2] ")[3] == 200)
+assert(Json.Decode(" \n\t\r[-0,1.5,2e2,-3E-2] ")[2] == 200)
 local Text = "\0\b\f\n\r\t\"\\/" .. utf8.char(0x20ac, 0x1f642)
 assert(Json.Decode(Json.Encode(Text)) == Text)
 assert(Json.Decode('"\\u20ac\\ud83d\\ude42"') == utf8.char(0x20ac, 0x1f642))
 assert(Json.Decode('"\\u0000"') == "\0")
 local Sample = Json.Decode('{"Name":"OK","Items":[1,true,null],"Empty":{},"Array":[]}')
-assert(Sample.Name == "OK" and Sample.Items[3] == Json.Null)
+assert(Sample.Name == "OK" and Sample.Items[2] == Json.Null)
 assert(Json.Encode(Sample) == '{"Array":[],"Empty":{},"Items":[1,true,null],"Name":"OK"}')
 for _, Invalid in {
     "", " ", "01", "-01", "+1", "1.", ".1", "1e", "1e+", "1e9999", "NaN", "Infinity", "0x10",
@@ -36,7 +36,7 @@ for _, Invalid in {
     Reject(function() return Json.Decode('"' .. Invalid .. '"') end, "InvalidUtf8")
     Reject(function() return Json.Encode(Invalid) end, "InvalidUtf8")
 end
-for _, Value in { math.huge, -math.huge, 0 / 0, function() end, { [0] = 1 }, { [2] = 1 }, { [1] = 1, A = 2 } } do
+for _, Value in { math.huge, -math.huge, 0 / 0, function() end, { [-1] = 1 }, { [1] = 1 }, { [0] = 1, A = 2 } } do
     Reject(function() return Json.Encode(Value) end, "InvalidValue")
 end
 Reject(function() return Json.Encode(nil) end, "InvalidValue")
@@ -54,7 +54,7 @@ assert(Json.Decode('"123"', {MaxBytes=5}) == "123")
 assert(Json.Encode("123", {MaxBytes=5}) == '"123"')
 Reject(function() return Json.Decode('"123"', {MaxBytes=4}) end, "LimitExceeded")
 Reject(function() return Json.Encode("123", {MaxBytes=4}) end, "LimitExceeded")
-assert(Json.Decode("[1]", {MaxDepth=2})[1] == 1)
+assert(Json.Decode("[1]", {MaxDepth=2})[0] == 1)
 assert(Json.Encode({1}, {MaxDepth=2}) == "[1]")
 Reject(function() return Json.Decode("[1]", {MaxDepth=1}) end, "LimitExceeded")
 Reject(function() return Json.Encode({1}, {MaxDepth=1}) end, "LimitExceeded")
@@ -74,7 +74,7 @@ Reject(function() return Json.Decode('"' .. Boundary .. 'a"') end, "LimitExceede
 local Deep = string.rep("[", 63) .. "0" .. string.rep("]", 63)
 assert(Json.Decode(Deep))
 Reject(function() return Json.Decode("[" .. Deep .. "]") end, "LimitExceeded")
-for Index = 1, 100 do
+for Index = 1, 101 do
     local Number = (Index - 50) / 7
     assert(Json.Decode(Json.Encode(Number)) == Number)
     local Source = {Number = Number, Word = "Test\n" .. tostring(Index), Items = {true, Json.Null, Index}}

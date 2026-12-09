@@ -69,7 +69,7 @@ def Check(Generator, Clang, Target, Directory):
             Name, Name, ", ".join(json.dumps(P) for P in Params), Result) in Text, Text
     assert Run(["Data"]).returncode != 0 and Output.read_text(encoding="utf-8") == Text
     Output.unlink()
-    assert 'for Index = #Opened, 1, -1 do Opened[Index]:Close() end' in Text
+    assert 'for Index = #Opened - 1, -1, -1 do Opened[Index]:Close() end' in Text
     assert 'if not pcall then return BindAll(), CloseAll end' in Text
     assert 'return Bindings, CloseAll' in Text
     Denied = ["NoPrototype", "Varargs", "Private", "Vector", "OtherAbi", "Submit", "Subscribe", "Missing", "TooMany"]

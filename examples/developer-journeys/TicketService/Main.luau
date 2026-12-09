@@ -3,7 +3,7 @@ local Json = require("@Json/Json")
 local Stdio = require("@Stdio/Stdio")
 local Storage = app:GetService("StorageService")
 local Args = Stdio.Arguments()
-local Port = tonumber(Args[1])
+local Port = tonumber(Args[0])
 Stdio.SetExitStatus(1)
 if not Port or Port % 1 ~= 0 or Port < 1024 or Port > 65535 then
     Stdio.SetExitStatus(2)

@@ -48,13 +48,13 @@ end
 local function VisibleIndex(): number
     local Anchor = List and List:GetAnchor()
     if Anchor then for Index, Item in Items do if Item.Id == Anchor.Key then return Index end end end
-    return 1
+    return 0
 end
 Instance.new('TextLabel', {Parent = Sidebar, Text = 'LUI\nConversations', FontWeight = 'Bold', TextSize = 18, Position = UDim2.fromOffset(16, 18), Size = UDim2.fromOffset(150, 72)})
 Button(Sidebar, 'History', 16, 116, 148, function() Settings:Set({FontSize = Settings:Get().FontSize, Page = 'History'}) end)
 Button(Sidebar, 'Settings', 16, 160, 148, function() Settings:Set({FontSize = Settings:Get().FontSize, Page = 'Settings'}) end)
 Button(Sidebar, 'Scroll to bottom', 16, 220, 148, function() if Ready then Viewport.CanvasPosition = Vector2.new(0, 1e9); List:Refresh(); UpdateStatus() end end)
-Button(Main, 'Insert above', 0, 48, 110, function() if Ready then table.insert(Items, 1, NewMessage('Inserted synthetic item. The visible stable row remains anchored.')); UpdateItems() end end)
+Button(Main, 'Insert above', 0, 48, 110, function() if Ready then table.insert(Items, 0, NewMessage('Inserted synthetic item. The visible stable row remains anchored.')); UpdateItems() end end)
 Button(Main, 'Edit visible', 120, 48, 110, function()
     if Ready and #Items > 0 then local Index = VisibleIndex(); local Previous = Items[Index]; Items[Index] = {Id = Previous.Id, Author = Previous.Author, Text = Previous.Text .. '\nEdited: extra Unicode \u{1F642} and variable height.'}; UpdateItems() end
 end)
@@ -82,8 +82,8 @@ Owner:Connect(Theme.ThemeChanged, ApplyTheme)
 ApplyTheme()
 
 task.defer(function()
-    for Index = 1, 10000 do
-        Items[Index] = {Id = 'Message-' .. Index, Author = 'Synthetic member ' .. (Index % 17),
+    for Index = 1, 10001 do
+        Items[Index - 1] = {Id = 'Message-' .. Index, Author = 'Synthetic member ' .. (Index % 17),
             Text = string.rep('Portable UI preserves owned state, scroll anchoring and bounded objects. ', 1 + Index % 4) .. '\u{1F642} #' .. Index}
     end
     List = VirtualList.New(Viewport, {

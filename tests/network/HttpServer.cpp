@@ -172,12 +172,12 @@ void Hosting() {
             assert(R.Path == '/ok' and R.Method == 'GET' and R.HttpVersion == 'HTTP/1.1')
             assert(R.LocalEndpoint.Port == Server.Port and R.RemoteEndpoint.Port > 0)
             assert(not pcall(function() R.Path = 'changed' end))
-            assert(not pcall(function() R.Headers[1].Value = 'changed' end))
+            assert(not pcall(function() R.Headers[0].Value = 'changed' end))
             return {StatusCode=200, Body='OK'}
         end)
         assert(not pcall(function() Server:Route('GET', '/ok', function() return {} end) end))
         assert(not Server.IsListening and Server.Port > 0)
-        assert(#Server.BoundEndpoints == 1 and Server.BoundEndpoints[1].Address == '127.0.0.1')
+        assert(#Server.BoundEndpoints == 1 and Server.BoundEndpoints[0].Address == '127.0.0.1')
         Server:Start() Server:Start()
         assert(Server.IsListening)
         assert(not pcall(function() Server:Route('GET', '/late', function() return {} end) end))
@@ -211,7 +211,7 @@ void Hosting() {
             return {Body='second'}
         end)
         Server:Route('POST', '/echo', function(R)
-            assert(R.Body == 'p\0q' and R.Trailers[1].Name == 'server-timing')
+            assert(R.Body == 'p\0q' and R.Trailers[0].Name == 'server-timing')
             return {Body=buffer.fromstring(R.Body), Headers={{Name='X-Meta', Value='a'}, {Name='X-Meta', Value='b'}}}
         end)
         Server:Route('HEAD', '/head', function() return {Body='representation'} end)
@@ -380,7 +380,7 @@ void DeadlinesAndShutdown() {
     }
 
     Logs Capacity; auto* Bounded = Runtime(Capacity, false);
-    Run(Bounded, "Servers={} for Index=1,4 do Servers[Index]=app:GetService('HttpServerService'):CreateServer({Port=0}) end "
+    Run(Bounded, "Servers={} for Index=1,5 do Servers[Index]=app:GetService('HttpServerService'):CreateServer({Port=0}) end "
         "assert(not pcall(function() app:GetService('HttpServerService'):CreateServer({Port=0}) end))");
     Lui_Destroy(Bounded);
 }

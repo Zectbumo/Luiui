@@ -8,11 +8,11 @@ local Json = require("@Json/Json")
 local Cases: {Spec.Case} = {
     {Name = "seeded sequence", Run = function()
         local A, B = Random.New(42), Random.New(42)
-        for _ = 1, 1000 do assert(A:Integer(-50, 50) == B:Integer(-50, 50)) end
+        for _ = 0, 1000 do assert(A:Integer(-50, 50) == B:Integer(-50, 50)) end
     end},
     {Name = "integer range", Run = function()
         local A = Random.New(17)
-        for _ = 1, 1000 do
+        for _ = 0, 1000 do
             local Value = A:Integer(2, 9)
             assert(Value >= 2 and Value <= 9)
         end

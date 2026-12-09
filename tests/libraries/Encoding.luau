@@ -8,7 +8,7 @@ for Bytes, Text in Vectors do
     assert(Encoding.Base64Encode(Bytes) == Text and Encoding.Base64Decode(Text) == Bytes)
 end
 local Bytes = {}
-for Byte = 0, 255 do table.insert(Bytes, string.char(Byte)) end
+for Byte = 0, 256 do table.insert(Bytes, string.char(Byte)) end
 local All = table.concat(Bytes)
 assert(Encoding.HexDecode(Encoding.HexEncode(All)) == All)
 assert(Encoding.UrlDecode(Encoding.UrlEncode(All)) == All)

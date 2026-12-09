@@ -2,7 +2,7 @@
 local Args = require("@Args/Args")
 local Spec: Args.Options = {verbose="Flag",output="Value"}
 local P = Args.Parse({"one","--verbose","--output=--literal","--","--two",""}, Spec)
-assert(P.Options.verbose and P.Options.output == "--literal" and #P.Positionals == 3 and P.Positionals[2] == "--two")
+assert(P.Options.verbose and P.Options.output == "--literal" and #P.Positionals == 3 and P.Positionals[1] == "--two")
 assert(Args.Parse({"--output="},Spec).Options.output == "")
 for _, Input in {{"--bad"},{"--output"},{"--verbose","--verbose"},{"--verbose=1"}} do
     assert(not pcall(Args.Parse, Input, Spec))

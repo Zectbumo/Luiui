@@ -184,7 +184,7 @@ void Configuration() {
     Check(!Owner.Runtime->Network,"configuration starts network worker");
     Environment Empty; Value=Options(); Value.MaxReservedBytes=256*1024;
     Check(Configure(Empty,Value),"minimum reservation configuration");
-    Empty.Start("local Ok,Error=pcall(function() Http:GetAsync('http://127.0.0.1:1/') end) assert(not Ok and string.find(Error,'ResourceExhausted',1,true))");
+    Empty.Start("local Ok,Error=pcall(function() Http:GetAsync('http://127.0.0.1:1/') end) assert(not Ok and string.find(Error,'ResourceExhausted',0,true))");
     Empty.Drain(); Check(!Empty.Runtime->Network,"rejected budget starts worker");
 }
 void MethodsAndOrigins() {
@@ -231,7 +231,7 @@ void PublicPolicy() {
             '198.18.0.1','198.51.100.1','203.0.113.1','224.0.0.1','255.255.255.255','[::1]','[::ffff:127.0.0.1]',
             '[fc00::1]','[fe80::1]','[64:ff9b::7f00:1]','[2002:7f00:1::1]','[2001:db8::1]','[3fff::1]','localhost'} do
             local Ok,Error=pcall(function() Http:RequestAsync({Url='http://'..Host..'/',TimeoutMs=200}) end)
-            assert(not Ok and string.find(Error,'PolicyDenied',1,true),tostring(Error))
+            assert(not Ok and string.find(Error,'PolicyDenied',0,true),tostring(Error))
         end
     )");
     Owner.Drain(); Owner.Empty();
@@ -245,7 +245,7 @@ void Limits(bool Concurrency) {
     const std::string Url=Server.Origin()+"/";
     Owner.Script("local Http=app:GetService('HttpService') task.spawn(function() local R=Http:GetAsync('"+Url+
         "') assert(R.Body=='OK') print('[LUI:HttpPolicyTest] Done') end) task.spawn(function() local Ok,Error=pcall(function() Http:GetAsync('"+
-        Url+"') end) assert(not Ok and string.find(Error,'"+(Concurrency?"TooManyRequests":"ResourceExhausted")+"',1,true)) end)");
+        Url+"') end) assert(not Ok and string.find(Error,'"+(Concurrency?"TooManyRequests":"ResourceExhausted")+"',0,true)) end)");
     Owner.Turn(); Check(Server.Wait(), "bounded request reached peer");
     auto Previous=Owner.Wake.Calls.load();
     if (!Owner.Stats().Completed) Owner.Wake.Wait(Previous);
@@ -256,11 +256,11 @@ void Limits(bool Concurrency) {
 }
 void CancellationAndTeardown() {
     Peer Server("",true); Environment Owner;
-    Owner.Start("local Ok,Error=pcall(function() Http:GetAsync('"+Server.Origin()+"/') end) assert(not Ok and string.find(Error,'Canceled',1,true))");
+    Owner.Start("local Ok,Error=pcall(function() Http:GetAsync('"+Server.Origin()+"/') end) assert(not Ok and string.find(Error,'Canceled',0,true))");
     Owner.Turn(); Check(Server.Wait(),"cancel barrier peer");
     Owner.Script("app:GetService('HttpService'):CancelAll()"); Owner.Drain(); Owner.Empty();
     Peer Slow("",true); Environment Timeout;
-    Timeout.Start("local Ok,Error=pcall(function() Http:RequestAsync({Url='"+Slow.Origin()+"/',TimeoutMs=20}) end) assert(not Ok and string.find(Error,'TimedOut',1,true))");
+    Timeout.Start("local Ok,Error=pcall(function() Http:RequestAsync({Url='"+Slow.Origin()+"/',TimeoutMs=20}) end) assert(not Ok and string.find(Error,'TimedOut',0,true))");
     Timeout.Drain(); Timeout.Empty();
     Peer Outstanding("",true);
     { Environment Closing;
@@ -273,16 +273,16 @@ void Tokens() {
         "assert(not Token.IsCanceled and tostring(Token)=='HttpCancellationToken' and getmetatable(Token)=='HttpCancellationToken') "
         "local Finished=0 local function Finish() Finished+=1 if Finished==2 then print('[LUI:HttpPolicyTest] Done') end end "
         "task.spawn(function() local Ok,Error=pcall(function() Http:RequestAsync({Url='"+Slow.Origin()+"/',CancellationToken=Token}) end) "
-        "assert(not Ok and string.find(Error,'Canceled',1,true)) Finish() end) "
+        "assert(not Ok and string.find(Error,'Canceled',0,true)) Finish() end) "
         "task.spawn(function() local Reply=Http:GetAsync('"+Healthy.Origin()+"/') assert(Reply.Body=='OK') Finish() end)");
     Owner.Turn(); Check(Slow.Wait(),"token cancellation barrier");
-    Owner.Script("for Index=1,1000 do Token:Cancel() end assert(Token.IsCanceled) "
+    Owner.Script("for Index=1,1001 do Token:Cancel() end assert(Token.IsCanceled) "
         "assert(not pcall(function() Token.IsCanceled=false end))");
     Owner.Drain(); Owner.Empty();
     Owner.Start("assert(not pcall(function() Http:RequestAsync({Url='"+Healthy.Origin()+"/',CancellationToken=Token}) end)) "
         "assert(not pcall(function() Http:RequestAsync({Url='"+Healthy.Origin()+"/',CancellationToken={}}) end)) "
-        "local Kept={Token} for Index=2,128 do Kept[Index]=Http:CreateCancellationToken() end "
-        "local Ok,Error=pcall(function() Http:CreateCancellationToken() end) assert(not Ok and string.find(Error,'TooManyCancellationTokens',1,true)) "
+        "local Kept={Token} for Index=1,128 do Kept[Index]=Http:CreateCancellationToken() end "
+        "local Ok,Error=pcall(function() Http:CreateCancellationToken() end) assert(not Ok and string.find(Error,'TooManyCancellationTokens',0,true)) "
         "Token=nil");
     Owner.Drain();
     // Observe the existing generation teardown through its DLL API. Linking a
@@ -314,7 +314,7 @@ void Benchmark() {
     const auto BatchStart=Clock::now();
     for(int Batch=0;Batch<2;++Batch) {
         Owner.Done=false;
-        Owner.Script("local Http=app:GetService('HttpService') local Finished=0 for Index=1,8 do task.spawn(function() local R=Http:GetAsync('"+Server.Origin()+
+        Owner.Script("local Http=app:GetService('HttpService') local Finished=0 for Index=1,9 do task.spawn(function() local R=Http:GetAsync('"+Server.Origin()+
             "/') assert(R.Success) Finished+=1 if Finished==8 then print('[LUI:HttpPolicyTest] Done') end end) end");
         Owner.Drain(); Owner.Empty();
     }

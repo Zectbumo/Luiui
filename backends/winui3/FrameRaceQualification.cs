@@ -114,7 +114,7 @@ internal sealed partial class WinUIBackend
                     FrameRequire(Native.LuiWinUI_FrameDeviceRemoveForTestV1((await FrameDevice!.Creation))<0,"OrderingDeviceRemoval");
                     await FrameUntilAsync(()=>Entered.WaitOne(0));
                     FrameRequire(Displayed.Working&&SurfaceView().PreparedFrame is null,"RecoveryCopyHeld");
-                    if(Action==0)FrameRun("B=buffer.create(48);for O=0,44,4 do buffer.writeu32(B,O,0xffff0000) end;Pattern()");
+                    if(Action==0)FrameRun("B=buffer.create(48);for O=0,48,4 do buffer.writeu32(B,O,0xffff0000) end;Pattern()");
                     else FrameRun("S.Parent=nil;S.Visible=false");
                 }finally{FrameCopyEntered=null;FrameCopyResume=null;Resume.Set();}
                 await Displayed.WorkFinished.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -124,7 +124,7 @@ internal sealed partial class WinUIBackend
                     await FlushFrameAsync();
                     var Root=(Microsoft.UI.Xaml.FrameworkElement)Views.Values.Single(Value=>Value.Window is not null).Window!.Content;
                     var Pixels=await CaptureFrameAsync(Path.Combine(DirectoryPath,"13-pending-wins.png"),Root);CheckPixel(Pixels,Root,50,40,255,0,0);
-                    FrameRun("B=buffer.create(48);for O=0,44,4 do buffer.writeu32(B,O,0xff00ff00) end;Pattern()");await FlushFrameAsync();
+                    FrameRun("B=buffer.create(48);for O=0,48,4 do buffer.writeu32(B,O,0xff00ff00) end;Pattern()");await FlushFrameAsync();
                 }else{
                     FrameRun("S.Parent=Root;S.Visible=true");await FrameUntilAsync(()=>FrameRecoveries>Before);
                 }

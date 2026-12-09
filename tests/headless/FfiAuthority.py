@@ -65,7 +65,7 @@ assert((Info.OS == "Windows" or Info.OS == "Linux") and Info.PointerBytes == 8)
             Run(Arguments, False, Diagnostic)
         Run([*Native, '--trusted-ffi'], True, b'FFI-ADMITTED')
         Run([*Managed, '--trusted-ffi', 'true'], True, b'FFI-ADMITTED')
-        Entry.write_text('--!strict\n' + Platform + '''for _ = 1, 12 do
+        Entry.write_text('--!strict\n' + Platform + '''for _ = 1, 13 do
     local Library = Ffi.System("process")
     Library:Close()
 end
@@ -193,7 +193,7 @@ print("IMPORT-WITHOUT-AUTHORITY")
         Run([Host, '--project', Manifest, '--trusted-ffi'], False, b'ProviderNotQualified')
         Entry.write_text('''--!strict
 local Sum = 0
-for Index = 1, 50000 do Sum += Index end
+for Index = 1, 50001 do Sum += Index end
 print(Sum)
 ''', encoding='utf-8')
         Run([Host, '--project', Manifest, '--diagnostics', 'development'], False, b'RuntimeFailed')

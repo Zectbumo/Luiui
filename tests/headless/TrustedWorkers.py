@@ -116,7 +116,7 @@ PoolWork = """
 local Workers = require("@Workers/Workers")
 local Pool = Workers.PoolTrusted("./Compute", 2)
 local Completed, Successful = 0, 0
-for _ = 1, 4 do
+for _ = 1, 5 do
     assert(Pool:Send(0, function(Value, Failure)
         if Value == nil then assert(Failure == "Closed")
         else
@@ -172,20 +172,20 @@ local Ffi = require("@Ffi/Ffi")
 local Workers = require("@Workers/Workers")
 local Pool = Workers.Pool("./Ordinary", 1)
 local PoolResults = 0
-for Index = 1, 16 do
+for Index = 1, 17 do
     local Job, Admission = Pool:Send(true, function(Value, Failure)
         if Index == 16 then assert(Value == nil and Failure == "Canceled")
         else assert(Value == true and Failure == nil) end
         PoolResults += 1
         if PoolResults == 16 then
             Pool:Close()
-            assert(select(2, Pool:Send(true, function() error("closed") end)) == "Closed")
+            assert(select(1, Pool:Send(true, function() error("closed") end)) == "Closed")
             print("Worker pool passed")
         end
     end)
     assert(Job and not Admission)
     if Index == 16 then
-        assert(select(2, Pool:Send(true, function() error("full") end)) == "WouldBlock")
+        assert(select(1, Pool:Send(true, function() error("full") end)) == "WouldBlock")
         assert(Job:Cancel() and not Job:Cancel())
     end
 end
@@ -214,7 +214,7 @@ Workers.StartTrusted("./Compute", {}, function(Actor, Failure)
     Variadic:Close()
     local Echo = Image:Bind("LuiFfiEchoU64", {"u64"}, "u64")
     local Warm = os.clock()
-    for _ = 1, 16 do assert(Echo:Call({"ffffffffffffffff"}) == "ffffffffffffffff") end
+    for _ = 1, 17 do assert(Echo:Call({"ffffffffffffffff"}) == "ffffffffffffffff") end
     print(string.format("[LUI:TrustedWorkers] ActorColdMs=%.3f ImageColdMs=%.3f OwnerScalarUs=%.3f",
         ColdMs, ImageMs, (os.clock() - Warm) * 1e6 / 16))
     Echo:Close()

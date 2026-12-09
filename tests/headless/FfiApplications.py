@@ -23,7 +23,7 @@ local Image = require("./Binding").Open()
 local Text = Image:Bind("LuiFfiText", {}, "utf8")
 local Pair = Ffi.Struct({{Name="Left", Type="i32"}, {Name="Right", Type="f64"}})
 local Layout = Ffi.Describe(Pair)
-assert(Layout.Size == 16 and Layout.Alignment == 8 and Layout.Offsets[1] == 0 and Layout.Offsets[2] == 8)
+assert(Layout.Size == 16 and Layout.Alignment == 8 and Layout.Offsets[0] == 0 and Layout.Offsets[1] == 8)
 local Make = Image:Bind("LuiFfiMakePair", {"i32", "f64"}, Pair)
 local Value = Make:Call({-3, 4.5})
 assert(Value.Left == -3 and Value.Right == 4.5 and Text:Call({}) == "café")
@@ -55,7 +55,7 @@ assert(View:Close() and Bytes:Close() and not Bytes:Close())
 assert(not pcall(function() Bytes:Read(0, 1) end))
 local Packed = Ffi.Struct({{Name="Tag", Type="u8"}, {Name="Count", Type="u32"}}, 1)
 local PackedInfo = Ffi.Describe(Packed)
-assert(PackedInfo.Size == 5 and PackedInfo.Alignment == 1 and PackedInfo.Offsets[2] == 1)
+assert(PackedInfo.Size == 5 and PackedInfo.Alignment == 1 and PackedInfo.Offsets[1] == 1)
 local PackedBytes = Ffi.Allocate(5)
 PackedBytes:Set(0, Packed, {Tag=3, Count=12345})
 assert(PackedBytes:Get(0, Packed).Count == 12345)
@@ -76,17 +76,17 @@ local Recall = Image:Bind("LuiFfiCallRemembered", {"i32"}, "i32")
 local Invocations = 0
 local Computed = Ffi.SyncCallback({"i32"}, "i32", function(Values)
     Invocations += 1
-    if Values[1] == 1 then error("private callback failure") end
-    if Values[1] == 2 then return "invalid result" end
-    if Values[1] == 3 then return Echo:Call({3}) end
-    if Values[1] == 4 then return coroutine.yield() end
-    return Values[1] * 2
+    if Values[0] == 1 then error("private callback failure") end
+    if Values[0] == 2 then return "invalid result" end
+    if Values[0] == 3 then return Echo:Call({3}) end
+    if Values[0] == 4 then return coroutine.yield() end
+    return Values[0] * 2
 end, -17)
 assert(Call:Call({Computed, 10}) == 20)
 assert(Foreign:Call({Computed, 10}) == -17 and Invocations == 1)
 Remember:Call({Computed})
 assert(Recall:Call({12}) == 24)
-for Index = 1, 3 do assert(Call:Call({Computed, Index}) == -17) end
+for Index = 1, 4 do assert(Call:Call({Computed, Index}) == -17) end
 task.defer(function()
     assert(Call:Call({Computed, 4}) == -17)
     assert(Call:Call({Computed, 15}) == 30 and Invocations == 7)
@@ -103,14 +103,14 @@ BrokerFailure = '''--!strict
 local Broker = require("@FfiBroker/FfiBroker")
 local Stdio = require("@Stdio/Stdio")
 local Words = Stdio.Arguments()
-local CancelTest = Words[1] == "timeout"
-local ExitTest = Words[1] == "exit"
-local Selection: Broker.Selection = if CancelTest then {Kind="Selected", Name=Words[2], Sha256=Words[3]}
+local CancelTest = Words[0] == "timeout"
+local ExitTest = Words[0] == "exit"
+local Selection: Broker.Selection = if CancelTest then {Kind="Selected", Name=Words[1], Sha256=Words[2]}
     elseif ExitTest then {Kind="System", Name="process"}
     else {Kind="System", Name="MissingQualificationLibrary"}
 Stdio.SetExitStatus(2)
-Broker.Call({Library=Selection, Symbol=if ExitTest then Words[4] else "LuiFfiWait",
-    Params={if ExitTest and Words[4] == "_exit" then "i32" else "u32"},
+Broker.Call({Library=Selection, Symbol=if ExitTest then Words[3] else "LuiFfiWait",
+    Params={if ExitTest and Words[3] == "_exit" then "i32" else "u32"},
     Result=if ExitTest then "void" else "u32", Args={if ExitTest then 23 else 250}},
     if CancelTest then 75 else 5000, function(Reply, Failure)
         assert(not Reply and Failure)
@@ -118,7 +118,7 @@ Broker.Call({Library=Selection, Symbol=if ExitTest then Words[4] else "LuiFfiWai
         if ExitTest then assert(Failure == "InvalidBrokerReply") end
         Broker.CallBatch({Library={Kind="System", Name="math"}, Symbol="sqrt", Params={"f64"}, Result="f64", Rows={{81}, {16}}},
             5000, function(Next, Why)
-                assert(Next and Next[1].Value == 9 and Next[2].Value == 4 and not Why)
+                assert(Next and Next[0].Value == 9 and Next[1].Value == 4 and not Why)
                 Stdio.Write("recovered", function(Status) if Status == "Ok" then Stdio.SetExitStatus(0) end end)
             end)
     end)

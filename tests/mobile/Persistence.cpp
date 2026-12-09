@@ -64,7 +64,7 @@ int main() {
         Check(Lui_DeclareCapabilities(Runtime, &Grants) && ConfigureBoundedTasks(Runtime, 32));
         Check(!Lui_SetNativeDomainV2(Runtime, Domain) && !Lui_InstallStorageV1(Runtime, Root.string().c_str()));
         Check(Lui_RunScript(Runtime,
-            "N=0; local S=app:GetService('StorageService'); for I=1,12 do "
+            "N=0; local S=app:GetService('StorageService'); for I=1,13 do "
             "S:Open(buffer.fromstring('key'..I),nil,function(_,H,E) assert(H and not E); H:Close(); N+=1; "
             "task.defer(function() N+=100 end) end) end", "CompletionBudget"));
         auto Until = std::chrono::steady_clock::now() + std::chrono::seconds(5);

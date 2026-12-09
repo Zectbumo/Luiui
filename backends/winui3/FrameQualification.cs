@@ -104,7 +104,7 @@ internal sealed partial class WinUIBackend
         FrameRun("""
             assert(app:GetService('PlatformService'):Supports('RuntimeImages'))
             local Bytes=buffer.create(32)
-            for Index=0,7 do buffer.writeu32(Bytes,Index*4,if Index%4<2 then 0xffff0000 else 0xff00ff00) end
+            for Index=0,8 do buffer.writeu32(Bytes,Index*4,if Index%4<2 then 0xffff0000 else 0xff00ff00) end
             local Atlas=assert(app:GetService('AssetService'):FromPixels(Bytes,4,2,16,'BGRA8Premultiplied'))
             Cropped=Instance.new('ImageLabel',{Parent=Root,Position=UDim2.fromOffset(245,20),Size=UDim2.fromOffset(75,75),
                 ImageResource=Atlas,SourceRectOffset=Vector2.new(2,0),SourceRectSize=Vector2.new(2,2)})
@@ -194,7 +194,7 @@ internal sealed partial class WinUIBackend
             FrameRun("Pattern()");await FlushFrameAsync();Pass("Clear before native preparation starts");
             var Gate=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);FrameUploadBarrier=Gate.Task;
             FrameRun("buffer.fill(B,0,0); Pattern()");Pump();var Old=SurfaceView().PreparedFrame!;await Old.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            FrameRun("B=buffer.create(48); for O=0,44,4 do buffer.writeu32(B,O,0xff00ff00) end; Pattern()");
+            FrameRun("B=buffer.create(48); for O=0,48,4 do buffer.writeu32(B,O,0xff00ff00) end; Pattern()");
             ulong Before=FramePublished;Gate.SetResult();await Old.Finished.Task;await FlushFrameAsync();
             Require(FramePublished==Before+1&&GetFrameStats().Stale>0,"StalePublication");
             Pixels=await CaptureFrameAsync(Path.Combine(DirectoryPath,"10-latest.png"),Root);CheckPixel(Pixels,Root,50,40,0,255,0);
@@ -218,7 +218,7 @@ internal sealed partial class WinUIBackend
             await QualifyRecoveryOrderingAsync(DirectoryPath);Pass("Authoritative pending/parent/visibility ordering and ready-before-publish device loss");
             await QualifySurfaceLossAsync(DirectoryPath);Pass("Surface-only loss/prepared/recovery/hidden/retry fault boundaries");
             FrameRequire(FrameUploadFailures==8,"UnexpectedNativeFailure");
-            FrameRun("Extra={};for I=1,3 do Extra[I]=Instance.new('FrameSurface',{Parent=Root,Size=UDim2.fromOffset(80,40),Position=UDim2.fromOffset(I*90,300),ScaleMode='Stretch'}) end");
+            FrameRun("Extra={};for I=1,4 do Extra[I]=Instance.new('FrameSurface',{Parent=Root,Size=UDim2.fromOffset(80,40),Position=UDim2.fromOffset(I*90,300),ScaleMode='Stretch'}) end");
             async Task FlushAll() {
                 Pump();await Task.WhenAll(Views.Values.Where(Value=>Value.PreparedFrame is not null).Select(Value=>Value.PreparedFrame!.Finished.Task)).WaitAsync(TimeSpan.FromSeconds(5));Pump();await WaitRetiredFramesAsync();Pump();
             }
@@ -253,7 +253,7 @@ internal sealed partial class WinUIBackend
             ulong WorkloadPublished=FramePublished-PublishedBeforeWorkload;
             FrameRequire(WorkloadPublished==1000&&WorkloadSeconds<=35,"WorkloadCadenceBudget");
             FrameRun("assert(Count>=200)");Pass("1000 accepted 720p frames/30Hz/native submission/input/resize");
-            FrameRun("for I=1,120 do assert(S:SubmitFrame(P,1280,720,5120,'BGRA8Premultiplied')) end");var Burst=GetFrameStats();await FlushFrameAsync();Require(GetFrameStats().Replaced>=119,"LatestWins");Pass("120-frame overproduction");
+            FrameRun("for I=1,121 do assert(S:SubmitFrame(P,1280,720,5120,'BGRA8Premultiplied')) end");var Burst=GetFrameStats();await FlushFrameAsync();Require(GetFrameStats().Replaced>=119,"LatestWins");Pass("120-frame overproduction");
             using var Metrics=JsonDocument.Parse(Marshal.PtrToStringUTF8(Native.Lui_GetPerformanceJson(Runtime))!);
             static double Percent(Queue<double> Values,double P){var A=Values.Order().ToArray();return A[(int)Math.Ceiling(A.Length*P)-1];}
             Require(Admission.Order().ElementAt(949)<=8&&Admission.Order().ElementAt(989)<=16,"AdmissionBudget");

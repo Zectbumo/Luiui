@@ -33,7 +33,7 @@ if(DEFINED LUAU_SOURCE_DIR)
 else()
     include(FetchContent)
     FetchContent_Declare(Luau
-        GIT_REPOSITORY https://github.com/luau-lang/luau.git
+        GIT_REPOSITORY https://github.com/Zectbumo/luaua.git
         GIT_TAG ${LuiLuauRevision}
         GIT_SHALLOW FALSE)
     FetchContent_MakeAvailable(Luau)

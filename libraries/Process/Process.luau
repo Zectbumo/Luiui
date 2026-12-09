@@ -65,7 +65,7 @@ function Process.Pipeline(Stages: {Options}, Options: Options, Complete: (Result
     local Down: Session
     local Up: Session
     local Parts: {string} = {}
-    local First, Last, At, Bytes = 1, 0, 1, 0
+    local First, Last, At, Bytes = 0, -1, 0, 0
     local Ended, Retrying, Canceled, Completed = false, false, false, false
     local Final: Result? = nil
     local FirstFailure: string? = nil
@@ -85,14 +85,14 @@ function Process.Pipeline(Stages: {Options}, Options: Options, Complete: (Result
         if Retrying or Final or Canceled then return end
         while First<=Last do
             local Text=Parts[First]
-            local Piece=string.sub(Text,At,At+4095)
+            local Piece=string.sub(Text,At,At+4096)
             if not Down:Write(Piece) then
                 Retrying=true
                 task.delay(0.005,function() Retrying=false; if not Final and (First<=Last or Ended) then Pump() end end)
                 return
             end
             At+=#Piece;Bytes-=#Piece
-            if At>#Text then Parts[First]=nil;First+=1;At=1 end
+            if At>=#Text then Parts[First]=nil;First+=1;At=0 end
         end
         if Ended then Down:CloseInput() end
     end
@@ -110,13 +110,13 @@ function Process.Pipeline(Stages: {Options}, Options: Options, Complete: (Result
         return {Arguments=Source.Arguments, Environment=Source.Environment or Options.Environment,
             TimeoutMilliseconds=Options.TimeoutMilliseconds, MaxOutputBytes=Limit}
     end
-    local Consumer=Stage(2);Consumer.OnOutput=Output
+    local Consumer=Stage(1);Consumer.OnOutput=Output
     Down=Process.Open(Consumer,function(Result)
         Final=Result
         if not Ended and Up then Up:Kill() end
         Finish()
     end)
-    local Producer=Stage(1);Producer.Input=Options.Input
+    local Producer=Stage(0);Producer.Input=Options.Input
     Producer.OnOutput=function(Stream,Text)
         if Stream=="stderr" then Output(Stream,Text);return end
         if Final or Canceled then return end

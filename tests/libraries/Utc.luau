@@ -14,7 +14,7 @@ for _, Bad in {"1900-02-29T00:00:00Z","2001-04-31T00:00:00Z","2000-01-01T24:00:0
     assert(not pcall(Utc.Parse, Bad))
 end
 for _, Bad in {0/0, math.huge, -math.huge, 1.5, -62135596801, 253402300800} do assert(not pcall(Utc.Format, Bad)) end
-for Year = 1, 9999, 19 do
+for Year = 1, 10000, 19 do
     local Date = string.format("%04d-12-31T23:59:59Z", Year)
     assert(Utc.Format(Utc.Parse(Date)) == Date)
 end

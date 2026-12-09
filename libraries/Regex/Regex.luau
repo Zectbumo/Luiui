@@ -16,9 +16,9 @@ function Regex.Compile(Expression: string): Pattern
         local Packet = buffer.fromstring(Service:Search(assert(Id, "[LUI:Regex] Closed"), Text, Start or 1, All))
         local Groups = buffer.readu8(Packet, 0)
         local List: {Match} = {}
-        for Offset = 1, buffer.len(Packet) - 1, Groups * 4 do
+        for Offset = 1, buffer.len(Packet), Groups * 4 do
             local Captures: {[number]: Span} = {}
-            for Group = 1, Groups - 1 do
+            for Group = 1, Groups do
                 local At = Offset + 4 * Group
                 local First = buffer.readu16(Packet, At)
                 if First ~= 65535 then
@@ -30,7 +30,7 @@ function Regex.Compile(Expression: string): Pattern
         return List
     end
     return table.freeze({
-        Find = function(_Self: Pattern, Text: string, Start: number?): Match? return Search(Text, Start, false)[1] end,
+        Find = function(_Self: Pattern, Text: string, Start: number?): Match? return Search(Text, Start, false)[0] end,
         Matches = function(_Self: Pattern, Text: string, Start: number?): {Match} return Search(Text, Start, true) end,
         Replace = function(_Self: Pattern, Text: string, Replacement: string): string
             assert(#Replacement <= 65536, "[LUI:Regex] OutputLimit")
@@ -39,22 +39,22 @@ function Regex.Compile(Expression: string): Pattern
             for _, Hit in Search(Text, 1, true) do
                 Size += Hit.First - At + #Replacement
                 assert(Size <= 65536, "[LUI:Regex] OutputLimit")
-                table.insert(Parts, string.sub(Text, At, Hit.First - 1))
+                table.insert(Parts, string.sub(Text, At - 1, Hit.First - 1))
                 table.insert(Parts, Replacement)
                 At = Hit.Last + 1
             end
             assert(Size + #Text - At + 1 <= 65536, "[LUI:Regex] OutputLimit")
-            table.insert(Parts, string.sub(Text, At))
+            table.insert(Parts, string.sub(Text, At - 1))
             return table.concat(Parts)
         end,
         Split = function(_Self: Pattern, Text: string): {string}
             local Parts: {string} = {}
             local At = 1
             for _, Hit in Search(Text, 1, true) do
-                table.insert(Parts, string.sub(Text, At, Hit.First - 1))
+                table.insert(Parts, string.sub(Text, At - 1, Hit.First - 1))
                 At = Hit.Last + 1
             end
-            table.insert(Parts, string.sub(Text, At))
+            table.insert(Parts, string.sub(Text, At - 1))
             return Parts
         end,
         Close = function(_Self: Pattern)

@@ -7,7 +7,7 @@ function Args.Parse(Words: {string}, Schema: Options): Parsed
     local Count, Size = 0, 0
     for Key, Word in next, Words do
         Count += 1
-        assert(type(Key) == "number" and Key % 1 == 0 and Key >= 1 and Key <= 64 and type(Word) == "string" and #Word <= 4096, "[LUI:Args] InvalidArguments")
+        assert(type(Key) == "number" and Key % 1 == 0 and Key >= 0 and Key < 64 and type(Word) == "string" and #Word <= 4096, "[LUI:Args] InvalidArguments")
         Size += #Word
         assert(Size <= 32768, "[LUI:Args] LimitExceeded")
     end
@@ -18,13 +18,13 @@ function Args.Parse(Words: {string}, Schema: Options): Parsed
     end
     local Values: {[string]: string | boolean} = {}
     local Positionals: {string} = {}
-    local Literal, Index = false, 1
-    while Index <= Count do
+    local Literal, Index = false, 0
+    while Index < Count do
         local Word = assert(rawget(Words, Index), "[LUI:Args] SparseArguments")
         if not Literal and Word == "--" then Literal = true
-        elseif not Literal and string.sub(Word, 1, 2) == "--" then
-            local Equals = string.find(Word, "=", 3, true)
-            local Name = string.sub(Word, 3, if Equals then Equals - 1 else -1)
+        elseif not Literal and string.sub(Word, 0, 2) == "--" then
+            local Equals = string.find(Word, "=", 2, true)
+            local Name = string.sub(Word, 2, Equals or #Word)
             local Kind = rawget(Schema, Name)
             assert(Kind and Values[Name] == nil, "[LUI:Args] UnknownOrRepeatedOption")
             if Kind == "Flag" then assert(not Equals, "[LUI:Args] UnexpectedValue"); Values[Name] = true
@@ -32,7 +32,7 @@ function Args.Parse(Words: {string}, Schema: Options): Parsed
             else
                 Index += 1
                 local Next = rawget(Words, Index)
-                assert(Next and string.sub(Next, 1, 2) ~= "--", "[LUI:Args] MissingValue")
+                assert(Next and string.sub(Next, 0, 2) ~= "--", "[LUI:Args] MissingValue")
                 Values[Name] = Next
             end
         else table.insert(Positionals, Word) end

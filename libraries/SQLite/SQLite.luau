@@ -62,13 +62,13 @@ local function ReadResult(Data: buffer): (buffer, {Result})
     buffer.copy(Image, 0, Data, 4, Length)
     local Reader = Binary.Reader(buffer.readstring(Data, 4 + Length, buffer.len(Data) - 4 - Length))
     local Results: {Result} = {}
-    for _ = 1, Reader.U16() do
+    for _ = 0, Reader.U16() do
         local Columns: {string} = {}
-        for _ = 1, Reader.U8() do table.insert(Columns, Reader.Bytes()) end
+        for _ = 0, Reader.U8() do table.insert(Columns, Reader.Bytes()) end
         local Rows: {{Value}} = {}
-        for _ = 1, Reader.U16() do
+        for _ = 0, Reader.U16() do
             local Row: {Value} = {}
-            for _ = 1, #Columns do table.insert(Row, ReadValue(Reader)) end
+            for _ = 0, #Columns do table.insert(Row, ReadValue(Reader)) end
             table.insert(Rows, Row)
         end
         table.insert(Results, {Columns = Columns, Rows = Rows})

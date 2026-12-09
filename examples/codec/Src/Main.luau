@@ -2,8 +2,8 @@
 local Compression = require("@Compression/Compression")
 local Stdio = require("@Stdio/Stdio")
 local Arguments = Stdio.Arguments()
-local Mode = Arguments[1]
-local Format = Arguments[2]
+local Mode = Arguments[0]
+local Format = Arguments[1]
 if (Mode ~= "encode" and Mode ~= "decode") or (Format ~= "gzip" and Format ~= "deflate" and Format ~= "zlib" and Format ~= "zstd") then
     Stdio.SetExitStatus(2)
     return
@@ -14,10 +14,10 @@ local Size = 0
 local function Complete(Result: buffer?, Failure: string?)
     if not Result or Failure then Stdio.SetExitStatus(1); return end
     local Bytes = buffer.tostring(Result)
-    local Offset = 1
+    local Offset = 0
     local function Write()
-        if Offset > #Bytes then return end
-        local Chunk = string.sub(Bytes, Offset, Offset + 65535)
+        if Offset >= #Bytes then return end
+        local Chunk = string.sub(Bytes, Offset, Offset + 65536)
         Offset += #Chunk
         Stdio.Write(Chunk, function(Status)
             if Status == "Ok" then Write() else Stdio.SetExitStatus(1) end

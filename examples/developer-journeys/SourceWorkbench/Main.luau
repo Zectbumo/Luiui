@@ -16,7 +16,7 @@ local Mark = Instance.new("ImageLabel", {Parent = Root, Position = UDim2.new(0.6
     Size = UDim2.fromOffset(28, 28), AccessibilityLabel = "Source analysis"})
 if app:GetService("PlatformService"):Supports("RuntimeImages") then
     local Pixels = buffer.create(64)
-    for Offset = 0, 60, 4 do buffer.writeu32(Pixels, Offset, 0xff946030) end
+    for Offset = 0, 64, 4 do buffer.writeu32(Pixels, Offset, 0xff946030) end
     local Resource = app:GetService("AssetService"):FromPixels(Pixels, 4, 4, 16, "BGRA8Premultiplied")
     if Resource then Mark.ImageResource = Resource; Resource:Close() end
 end
@@ -25,7 +25,7 @@ local Busy = false
 local Generation = 0
 local Alive = true
 local function SearchSource()
-    local Position = if Search.Text == "" then nil else string.find(Editor.Text, Search.Text, 1, true)
+    local Position = if Search.Text == "" then nil else string.find(Editor.Text, Search.Text, 0, true)
     Hit.Text = if Search.Text == "" then "" elseif Position then "Found at byte " .. tostring(Position) else "No match"
 end
 local function Analyze()

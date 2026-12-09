@@ -29,7 +29,7 @@ local function Update(Follow: boolean?) List:SetItems(Items, Follow); Count += 1
 local function AnchorIndex(): number
     local Anchor = List:GetAnchor()
     if Anchor then for Index, Item in Items do if Item.Id == Anchor.Key then return Index end end end
-    return 1
+    return 0
 end
 local function Button(Parent: Instance, Name: string, Text: string, X: number, Y: number, Callback: () -> ())
     local Value = Instance.new('TextButton', {Parent = Parent, Name = Name, Text = Text, Position = UDim2.fromOffset(X, Y), Size = UDim2.fromOffset(88, 48), TextSize = 12})
@@ -38,7 +38,7 @@ local function Button(Parent: Instance, Name: string, Text: string, X: number, Y
 end
 Button(Toolbar, 'Insert', 'Insert', 0, 0, function()
     if not List then return end
-    table.insert(Items, 1, {Id = 'Message-' .. NextId, Text = 'Inserted synthetic row', Height = 88, Draft = ''})
+    table.insert(Items, 0, {Id = 'Message-' .. NextId, Text = 'Inserted synthetic row', Height = 88, Draft = ''})
     NextId += 1; Update()
 end)
 Button(Toolbar, 'Edit', 'Edit', 92, 0, function()
@@ -73,11 +73,11 @@ Owner:Connect(Window.Destroying, function() Owner:Dispose() end)
 local Storm: TextButton? = nil
 Storm = Button(SettingsPage, 'Storm', 'Storm idle', 276, 0, function()
     local Completed = 0
-    for _ = 1, 1024 do task.defer(function() Completed += 1; if Storm then Storm.Text = 'Storm ' .. Completed end end) end
+    for _ = 0, 1024 do task.defer(function() Completed += 1; if Storm then Storm.Text = 'Storm ' .. Completed end end) end
 end)
 local function Pressure(Source: string)
     for _, Child in Images:GetChildren() do Child:Destroy() end
-    for Index = 1, 10 do Instance.new('ImageLabel', {Parent = Images, Name = 'Pressure' .. Index, Source = Source,
+    for Index = 1, 11 do Instance.new('ImageLabel', {Parent = Images, Name = 'Pressure' .. Index, Source = Source,
         Position = UDim2.fromOffset(((Index - 1) % 5) * 64, math.floor((Index - 1) / 5) * 64 + 56), Size = UDim2.fromOffset(56, 56)}) end
 end
 Button(SettingsPage, 'Pressure', 'Images', 0, 56, function() Pressure('Pressure.png') end)
@@ -85,7 +85,7 @@ Button(SettingsPage, 'Oversize', 'Oversize', 92, 56, function() Pressure('Oversi
 Button(SettingsPage, 'Broken', 'Broken', 184, 56, function() Pressure('Broken.png') end)
 Button(SettingsPage, 'ClearImages', 'Clear', 276, 56, function() for _, Child in Images:GetChildren() do Child:Destroy() end end)
 task.defer(function()
-    for Index = 1, 10000 do Items[Index] = {Id = 'Message-' .. Index, Text = 'Synthetic row ' .. Index .. ' \u{1F642}', Height = 72 + Index % 4 * 16, Draft = ''} end
+    for Index = 1, 10001 do Items[Index - 1] = {Id = 'Message-' .. Index, Text = 'Synthetic row ' .. Index .. ' \u{1F642}', Height = 72 + Index % 4 * 16, Draft = ''} end
     List = VirtualList.New(Viewport, {
         MaxRows = 48, Overscan = 2,
         GetKey = function(Item: any) return Item.Id end,

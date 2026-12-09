@@ -21,7 +21,7 @@ local function Cell(Rect,Step,Outer)
     local Radius=if Outer then 12 else 14
     local X=if Outer then Rect.Width/2-Radius else 30
     local Y=if Outer then Rect.Height/2-Radius else 30
-    return {X=Rect.X+Rect.Width/2+Step[3]*X-Radius,Y=Rect.Y+Rect.Height/2+Step[4]*Y-Radius,Width=Radius*2,Height=Radius*2}
+    return {X=Rect.X+Rect.Width/2+Step[2]*X-Radius,Y=Rect.Y+Rect.Height/2+Step[3]*Y-Radius,Width=Radius*2,Height=Radius*2}
 end
 local function Walk(N,F)
     if N then F(N); if N.Axis then Walk(N.First,F); Walk(N.Second,F) end end
@@ -39,7 +39,7 @@ local function Extent(Control)
     local Parent=Control
     while Parent and Parent.ClassName~="Window" do table.insert(Chain,Parent); Parent=Parent.Parent end
     local W,H=if Parent then Parent.Size.X.Offset else 0,if Parent then Parent.Size.Y.Offset else 0
-    for I=#Chain,1,-1 do
+    for I=#Chain-1,-1,-1 do
         local Size=Chain[I].Size
         W=W*Size.X.Scale+Size.X.Offset; H=H*Size.Y.Scale+Size.Y.Offset
     end
@@ -166,9 +166,9 @@ function DockHost.New(Model:any,Options:Options): Host
             Size=UDim2.new(1,-8,0,24),Text="",BackgroundColor3=Background,ZIndex=90})
         for _,Step in Cells do
             for _,Outer in {false,true} do
-                if Outer and Step[1]=="Tab" then continue end
-                local Key=(if Outer then "Root" else "")..Step[1]
-                H.Guides[Key]=Instance.new("TextLabel",{Name="DockGuide"..Key,Parent=Root,Text=Step[2],
+                if Outer and Step[0]=="Tab" then continue end
+                local Key=(if Outer then "Root" else "")..Step[0]
+                H.Guides[Key]=Instance.new("TextLabel",{Name="DockGuide"..Key,Parent=Root,Text=Step[1],
                     Size=UDim2.fromOffset(if Outer then 24 else 28,if Outer then 24 else 28),BackgroundColor3=Accent,Visible=false,ZIndex=91})
             end
         end
@@ -266,7 +266,7 @@ function DockHost.New(Model:any,Options:Options): Host
                         Placed[PanelId]=true
                         local Shown=PanelId==Node.Active
                         if P.Tab.Parent~=UI.Frame then P.Tab.Parent=UI.Frame end
-                        P.Tab.Position=UDim2.fromScale((Index-1)/#Node.Tabs,0)
+                        P.Tab.Position=UDim2.fromScale(Index/#Node.Tabs,0)
                         P.Tab.Size=UDim2.new(1/#Node.Tabs,0,0,32)
                         P.Tab.BackgroundColor3=if Shown and #Node.Tabs>1 then Surface else Background
                         P.Tab.BorderSizePixel=if Shown and #Node.Tabs>1 then 1 else 0
@@ -341,11 +341,11 @@ function DockHost.New(Model:any,Options:Options): Host
                 Node,Side,Slot=N,"Tab",math.clamp(math.floor((X-R.X)/math.max(1,R.Width)*#N.Tabs+0.5)+1,1,#N.Tabs+1)
             end
             for _,Step in Cells do
-                if (Step[1]=="Tab" or #N.Tabs>1 or N.Tabs[1]~=Moving) and Inside(X,Y,Cell(R,Step,false)) then
-                    Node,Side,Slot=N,Step[1],nil
+                if (Step[0]=="Tab" or #N.Tabs>1 or N.Tabs[0]~=Moving) and Inside(X,Y,Cell(R,Step,false)) then
+                    Node,Side,Slot=N,Step[0],nil
                 end
             end
-            if not Side and (#N.Tabs>1 or N.Tabs[1]~=Moving) then
+            if not Side and (#N.Tabs>1 or N.Tabs[0]~=Moving) then
                 local EdgeX=math.min(160,R.Width*.24)
                 local EdgeY=math.min(96,math.max(1,R.Height-32)*.24)
                 local Left,Right=(X-R.X)/EdgeX,(R.X+R.Width-X)/EdgeX
@@ -357,8 +357,8 @@ function DockHost.New(Model:any,Options:Options): Host
         end)
         if Root and Root.Axis then
             for _,Step in Cells do
-                if Step[1]~="Tab" and Inside(X,Y,Cell(H.Rects[Root.Id],Step,true)) then
-                    return Hover,Root,Step[1],nil,true
+                if Step[0]~="Tab" and Inside(X,Y,Cell(H.Rects[Root.Id],Step,true)) then
+                    return Hover,Root,Step[0],nil,true
                 end
             end
         elseif not Root and X>=0 and Y>=0 and X<H.Width and Y<H.Height then
@@ -389,15 +389,15 @@ function DockHost.New(Model:any,Options:Options): Host
         local Root=RootTree(Model:View(),H.Id)
         for _,Step in Cells do
             for _,Edge in {false,true} do
-                if Edge and Step[1]=="Tab" then continue end
-                local Key=(if Edge then "Root" else "")..Step[1]
+                if Edge and Step[0]=="Tab" then continue end
+                local Key=(if Edge then "Root" else "")..Step[0]
                 local Guide=H.Guides[Key]
                 local R=if Edge then Root and Root.Axis and H.Rects[Root.Id] else Hover and H.Rects[Hover.Id]
-                local Show=R and (Edge or Step[1]=="Tab" or #Hover.Tabs>1 or Hover.Tabs[1]~=D.Id)
+                local Show=R and (Edge or Step[0]=="Tab" or #Hover.Tabs>1 or Hover.Tabs[0]~=D.Id)
                 Guide.Visible=if Show then true else false
                 if Show then
                     Pixels(Guide,Cell(R,Step,Edge))
-                    Guide.BackgroundColor3=if Edge==Outer and Step[1]==Side then Selected else Accent
+                    Guide.BackgroundColor3=if Edge==Outer and Step[0]==Side then Selected else Accent
                 end
             end
         end

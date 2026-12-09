@@ -26,7 +26,7 @@ function FfiBroker.CallBatch(Call: BatchRequest, TimeoutMilliseconds: number, Co
     assert(Count >= 1 and Count <= 32, "[LUI:FfiBroker] BatchLimit")
     local Rows = table.create(Count)
     for Index, Row in Call.Rows do
-        assert(type(Index) == "number" and Index >= 1 and Index <= Count and Index % 1 == 0, "[LUI:FfiBroker] InvalidRow")
+        assert(type(Index) == "number" and Index >= 0 and Index < Count and Index % 1 == 0, "[LUI:FfiBroker] InvalidRow")
         Rows[Index] = Json.Array(Row)
     end
     return Run({Library=Call.Library, Symbol=Call.Symbol, Params=Json.Array(Call.Params),

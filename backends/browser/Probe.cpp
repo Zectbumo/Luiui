@@ -101,7 +101,7 @@ extern "C" int Lui_BrowserBegin(const char* Descriptor) {
         if (!Data.is_object() || Data.size()!=Fields.size()) return 0;
         for(const auto& Field:Fields) if(!Data.contains(Field)) return 0;
         if(Data.at("FormatVersion")!=1 || Data.at("Profile")!="BrowserHostV1" || Data.at("FrameworkVersion")!="0.0.1" ||
-            Data.at("LuauRevision")!="c0e346edd89066b44dca174c9f54ce84c746a540" ||
+            Data.at("LuauRevision")!=LUI_PROJECT_LUAU_REVISION ||
             Data.at("SchemaSha256")!=Lui::Project::Hash(Lui_GetSchemaJson())) return 0;
         const auto& Content=Data.at("Content");
         if(!Content.is_array() || Content.empty() || Content.size()>256) return 0;

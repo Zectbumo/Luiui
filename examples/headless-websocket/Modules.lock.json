@@ -3,6 +3,6 @@
   "Packages": [{
     "Alias": "Json",
     "Provenance": {"Kind": "LocalVendor", "Id": "Json-0.1.0-preview.3"},
-    "Files": [{"Path": "Json.luau", "Sha256": "cf9ea6594a8b090535324bf16de433b926c1b425c759bf981548b4cdbacd58bb"}]
+    "Files": [{"Path": "Json.luau", "Sha256": "5b4550e559d381dfa3d1f90d6ee89f6a3f3094004ab3994eb2b488f90b2e21b3"}]
   }]
 }

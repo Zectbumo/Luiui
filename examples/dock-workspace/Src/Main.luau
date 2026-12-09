@@ -17,11 +17,11 @@ local Native=app:GetService("PlatformService"):Supports("FrameSurface")
 if Native then
     Surface=Instance.new("FrameSurface",{Name="SpectrumSurface",Parent=Plot,Size=UDim2.fromScale(1,1),ScaleMode="Stretch"})
 end
-for I=1,64 do
+for I=1,65 do
     local Level=.08+.52*math.abs(math.sin(I*.16)*math.cos(I*.24))
     if Native then
-        for X=(I-1)*8,I*8-1 do
-            for Y=0,Height-1 do
+        for X=(I-1)*8,I*8 do
+            for Y=0,Height do
                 local Bar=X%8~=7 and Y>=Height*(1-Level)
                 buffer.writeu32(Data,(Y*Width+X)*4,if Bar then 0xFF58B2B8 else 0xFF182430)
             end

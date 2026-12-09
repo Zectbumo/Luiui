@@ -318,7 +318,7 @@ static void SelectedDialogs() {
         S:OpenFolder(E,nil,function(Name,Folder,Failure)
             assert(not Failure and Folder);SelectedFolder=Folder
             S:List(E,Folder,function(Bytes,_,ListFailure)
-                assert(not ListFailure and string.find(buffer.tostring(Bytes),'input.txt\tFile\t',1,true));Done=true
+                assert(not ListFailure and string.find(buffer.tostring(Bytes),'input.txt\tFile\t',0,true));Done=true
             end)
         end)
     )");
@@ -585,7 +585,7 @@ static void ImageOwnership() {
     const char* Data=static_cast<const char*>(g_bytes_get_data(Encoded,&Length)); std::string Image(Data,Length); g_bytes_unref(Encoded);
     for(int Index=1;Index<=9;++Index) Host.SetAsset("Image"+std::to_string(Index)+".png",Image);
     Host.SetAsset("Invalid.png","synthetic invalid encoded image");
-    Run(Host,"Images={}; for Index=1,9 do Images[Index]=Instance.new('ImageLabel',{Source='Image'..Index..'.png'}) end; Invalid=Instance.new('ImageLabel',{Source='Invalid.png'})");
+    Run(Host,"Images={}; for Index=1,10 do Images[Index]=Instance.new('ImageLabel',{Source='Image'..Index..'.png'}) end; Invalid=Instance.new('ImageLabel',{Source='Invalid.png'})");
     for(int Step=0;Step<500 && Qualification::ImageRequests(Host);++Step) {Host.Pump(); g_usleep(4000);}
     Require(Qualification::ImageRequests(Host)==0 && Qualification::ImageBytes(Host)<=32*1024*1024,"image completion staging did not retire within bounds");
     Run(Host,"Ready,Failed=0,0; for _,Image in Images do if Image.LoadState=='Ready' then Ready+=1 else Failed+=1 end end; assert(Ready==8 and Failed==1 and Invalid.LoadState=='Failed')","pinned image admission");
@@ -609,13 +609,13 @@ static void ImageOwnership() {
         const auto After=Qualification::ImageStaging(*Value.Host);
         Value.Good=Before>=28*1024*1024 && Before<=32*1024*1024 && After<=32*1024*1024;
     });
-    Run(Staging,"Images={}; for Index=1,24 do local Image=Instance.new('ImageLabel',{Source='Image'..Index..'.png'}); Images[Index]=Image; Image.LoadChanged:Connect(function() if Image.LoadState=='Ready' then print('staging checkpoint') end end) end");
+    Run(Staging,"Images={}; for Index=1,25 do local Image=Instance.new('ImageLabel',{Source='Image'..Index..'.png'}); Images[Index]=Image; Image.LoadChanged:Connect(function() if Image.LoadState=='Ready' then print('staging checkpoint') end end) end");
     for(int Step=0;Step<500 && Qualification::ImageStaging(Staging)<32*1024*1024;++Step) g_usleep(4000);
     Require(Qualification::ImageStaging(Staging)==32*1024*1024,"staging pressure fixture did not fill the queue");
     Staging.Pump();
     Require(Check.Observed && Check.Good,"transferred completion textures escaped the staging budget");
     for(int Step=0;Step<500 && Qualification::ImageRequests(Staging);++Step) {Staging.Pump(); g_usleep(4000);}
-    Run(Staging,"for _,Image in Images do Image:Destroy() end; Images={}; for Index=1,24 do Images[Index]=Instance.new('ImageLabel',{Source='Image'..Index..'.png'}) end");
+    Run(Staging,"for _,Image in Images do Image:Destroy() end; Images={}; for Index=1,25 do Images[Index]=Instance.new('ImageLabel',{Source='Image'..Index..'.png'}) end");
     for(int Step=0;Step<500 && Qualification::ImageStaging(Staging)<32*1024*1024;++Step) g_usleep(4000);
     Require(Qualification::ImageStaging(Staging)==32*1024*1024,"shutdown staging fixture did not fill the queue");
     Staging.Stop();
@@ -641,7 +641,7 @@ static void ImageRegionsAndReuse() {
     Run(Host,R"(
         assert(app:GetService('PlatformService'):Supports('ImageRegion'))
         Images={}
-        for Index=1,20 do Images[Index]=Instance.new('ImageLabel',{Source='Icon'..Index..'.png'}) end
+        for Index=1,21 do Images[Index]=Instance.new('ImageLabel',{Source='Icon'..Index..'.png'}) end
     )");
     Complete();
     Run(Host,R"(
@@ -740,7 +740,7 @@ static void RuntimeImages() {
             Rows={}
             local Assets=app:GetService('AssetService')
             local Pixel=buffer.create(4)
-            for Index=1,24 do
+            for Index=1,25 do
                 local Source=assert(Assets:FromPixels(Pixel,1,1,4,'BGRA8Premultiplied'))
                 Rows[Index]=Instance.new('ImageLabel',{ImageResource=Source})
                 Source:Close()
@@ -1037,7 +1037,7 @@ static void FrameFeed() {
         M=Instance.new("FrameSurface",{Name="Reference",Parent=F,Size=UDim2.fromScale(1,1)})
         function Receive(Hex,Width,Height)
             local P=buffer.create(Width*Height*4)
-            for I=0,Width*Height-1 do
+            for I=0,Width*Height do
                 local J=I*6+1
                 buffer.writeu8(P,I*4,tonumber(Hex:sub(J+4,J+5),16))
                 buffer.writeu8(P,I*4+1,tonumber(Hex:sub(J+2,J+3),16))

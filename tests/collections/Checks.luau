@@ -12,7 +12,7 @@ task.defer(function()
     ScopeValue:Add(function() Cleanups += 1 end)
     ScopeValue:Dispose(); ScopeValue:Dispose(); assert(Cleanups == 1)
     local FullScope = Scope.New()
-    for _ = 1, 128 do FullScope:Add(function() end) end
+    for _ = 0, 128 do FullScope:Add(function() end) end
     local BeforeConnections = app:GetService('PerformanceService'):GetStats().Connections
     assert(not pcall(function() FullScope:Connect(Viewport.CanvasChanged, function() end) end))
     assert(app:GetService('PerformanceService'):GetStats().Connections == BeforeConnections)
@@ -23,12 +23,12 @@ task.defer(function()
         table.insert(Delivered, Value)
         if Value == 1 then Store:Set(2) end
     end)
-    Store:Set(1); assert(Delivered[1] == 1 and Delivered[2] == 2)
+    Store:Set(1); assert(Delivered[0] == 1 and Delivered[1] == 2)
     Subscription:Disconnect(); Store:Set(3); assert(#Delivered == 2); Store:Dispose()
     assert(not pcall(function() Store:Set(4) end))
 
     local Items: {any} = {}
-    for Index = 1, 10000 do Items[Index] = {Id = 'row-' .. Index, Height = 60 + (Index % 3) * 20, Text = 'Synthetic item ' .. Index} end
+    for Index = 1, 10001 do Items[Index - 1] = {Id = 'row-' .. Index, Height = 60 + (Index % 3) * 20, Text = 'Synthetic item ' .. Index} end
     local FirstButton: TextButton? = nil
     local List = VirtualList.New(Viewport, {
         MaxRows = 48, Overscan = 2,
@@ -45,14 +45,14 @@ task.defer(function()
     assert(List:GetStats().ModelItems == 10000 and List:GetStats().LiveRows <= 48)
     Viewport.CanvasPosition = Vector2.new(0, 800)
     local Offset = Viewport.AbsoluteCanvasPosition.Y
-    local Added = table.clone(Items); table.insert(Added, 1, {Id = 'inserted', Height = 70, Text = 'Inserted'})
+    local Added = table.clone(Items); table.insert(Added, 0, {Id = 'inserted', Height = 70, Text = 'Inserted'})
     List:SetItems(Added); assert(Viewport.AbsoluteCanvasPosition.Y == Offset + 70)
     List:SetItems(Items); assert(Viewport.AbsoluteCanvasPosition.Y == Offset)
-    assert(not pcall(function() List:SetItems({Items[1], Items[1]}) end))
+    assert(not pcall(function() List:SetItems({Items[0], Items[0]}) end))
     assert(List:GetStats().ModelItems == 10000)
     assert(not pcall(function() List:SetItems({{Id = 'bad', Height = 0}}) end))
     assert(List:GetStats().ModelItems == 10000)
-    for Step = 1, 100 do
+    for Step = 1, 101 do
         Viewport.CanvasPosition = Vector2.new(0, Step * 7000)
         List:Refresh()
         local Stats = List:GetStats()
@@ -82,7 +82,7 @@ task.defer(function()
         end,
     })
     Viewport.CanvasPosition = Vector2.new(0, 0)
-    Failing:SetItems({Items[1], Items[2]})
+    Failing:SetItems({Items[0], Items[1]})
     assert(not pcall(function() Failing:Dispose() end))
     Failing:Dispose()
     assert(CleanupCount == 2 and app:GetService('PerformanceService'):GetStats().LiveInstances == 2)

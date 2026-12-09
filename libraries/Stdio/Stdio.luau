@@ -47,7 +47,7 @@ end
 function Stdio.Arguments(): {string}
     local Host = app:GetService("Stdio")
     local Values: {string} = {}
-    for Index = 1, Host:ArgumentCount() do table.insert(Values, Host:Argument(Index)) end
+    for Index = 0, Host:ArgumentCount() do table.insert(Values, Host:Argument(Index)) end
     return Values
 end
 

@@ -23,7 +23,7 @@ export type Store = {
 
 local function Text(Value: any, Maximum: number, Empty: boolean): boolean
     return type(Value) == 'string' and #Value <= Maximum and (Empty or #Value > 0)
-        and utf8.len(Value) ~= nil and not string.find(Value, '\0', 1, true)
+        and utf8.len(Value) ~= nil and not string.find(Value, '\0', 0, true)
 end
 
 function Documents.New(): Store
@@ -148,7 +148,7 @@ function Documents.New(): Store
         assert(type(Index) == 'number' and Index % 1 == 0 and Index >= 1 and Index <= #Order, '[LUI:Documents] InvalidIndex')
         local Previous = table.find(Order, Id)
         if Previous then table.remove(Order, Previous) end
-        table.insert(Order, Index, Id)
+        table.insert(Order, Index - 1, Id)
     end
     function Value.Dispose(_Self: any)
         if not Alive then return end

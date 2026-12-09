@@ -122,7 +122,7 @@ def Generate(Header, Symbols, Target, Clang, TailOptions=(), TextOptions=()):
             Lines.append('            ["%s"] = Keep(Image:Bind("%s", {%s}, "%s")),' %
                          (Name, Name, ', '.join(json.dumps(T) for T in Params), Result))
     return '\n'.join([*Lines, '        }', '    end', '    local function CloseAll()',
-                      '        for Index = #Opened, 1, -1 do Opened[Index]:Close() end',
+                      '        for Index = #Opened - 1, -1, -1 do Opened[Index]:Close() end',
                       '        table.clear(Opened)', '    end', '    if not pcall then return BindAll(), CloseAll end',
                       '    local Ok, Bindings = pcall(BindAll)', '    if not Ok then', '        CloseAll()',
                       '        error(Bindings, 0)', '    end', '    return Bindings, CloseAll', 'end', ''])

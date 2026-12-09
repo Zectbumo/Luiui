@@ -6,7 +6,7 @@
 local Regex = require("@Regex/Regex")
 local Pattern = Regex.Compile("([A-Z]+)-([0-9]+)")
 local Hit = Pattern:Find("release SDK-17")
-if Hit then print(string.sub("release SDK-17", Hit.First, Hit.Last)) end
+if Hit then print(string.sub("release SDK-17", Hit.First - 1, Hit.Last)) end
 Pattern:Close()
 ~~~
 

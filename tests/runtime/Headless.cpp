@@ -227,7 +227,7 @@ int main() {
     Failures += Check(Lui_Pump(Runtime) == 1, "deferred callback was not pumped");
     Failures += Check(Lui_RunScript(Runtime,
         "assert(Count == 130); local Copy = Frame:Clone(); assert(Copy.Parent == nil); "
-        "assert(#Copy:GetDescendants() == 2); assert(Copy:GetChildren()[1] ~= Button); "
+        "assert(#Copy:GetDescendants() == 2); assert(Copy:GetChildren()[0] ~= Button); "
         "Copy:Destroy(); Frame:Destroy(); Frame:Destroy(); assert(#Window:GetChildren() == 0)",
         "Assertions") == 1, Lui_GetLastError(Runtime));
     Failures += Check(Lui_Activate(Runtime, 3) == 0, "destroyed button remained active");

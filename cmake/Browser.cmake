@@ -8,6 +8,7 @@ target_compile_definitions(LuiBrowserCore PRIVATE LUI_BUILD LUI_CAPTURED_ONLY
     LUI_PROJECT_LUAU_REVISION="${LuiLuauRevision}")
 add_executable(LuiBrowserProbe backends/browser/Probe.cpp)
 target_link_libraries(LuiBrowserProbe PRIVATE LuiBrowserCore nlohmann_json::nlohmann_json)
+target_compile_definitions(LuiBrowserProbe PRIVATE LUI_PROJECT_LUAU_REVISION="${LuiLuauRevision}")
 set_target_properties(LuiBrowserProbe PROPERTIES OUTPUT_NAME LuiBrowser SUFFIX .mjs)
 target_link_options(LuiBrowserProbe PRIVATE --no-entry -fexceptions
     -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=worker -sDYNAMIC_EXECUTION=0

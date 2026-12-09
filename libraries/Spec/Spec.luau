@@ -13,12 +13,12 @@ export type BenchmarkResult = {
 local function Select(Cases: {Case}, Filter: string?): {Case}
     if Filter~=nil and (type(Filter)~="string" or #Filter>64) then error("[LUI:Spec] InvalidFilter",0) end
     if type(Cases) ~= "table" or getmetatable(Cases) ~= nil then error("[LUI:Spec] InvalidCases", 0) end
-    local Count, Last = 0, 0
+    local Count, Last = 0, -1
     local Plan: {Case} = {}
     local Seen: {[string]: boolean} = {}
     for Index, Case in Cases do
         Count += 1
-        if Count > 128 or type(Index) ~= "number" or Index % 1 ~= 0 or Index < 1 or Index > 128 then
+        if Count > 128 or type(Index) ~= "number" or Index % 1 ~= 0 or Index < 0 or Index >= 128 then
             error("[LUI:Spec] InvalidCases", 0)
         end
         if type(Case) ~= "table" or getmetatable(Case) ~= nil or type(Case.Run) ~= "function"
@@ -28,11 +28,11 @@ local function Select(Cases: {Case}, Filter: string?): {Case}
         Seen[Case.Name] = true
         Plan[Index] = {Name = Case.Name, Run = Case.Run}
     end
-    if Count ~= Last then error("[LUI:Spec] InvalidCases", 0) end
+    if Count ~= Last + 1 then error("[LUI:Spec] InvalidCases", 0) end
     if Filter==nil or Filter=="" then return Plan end
     local Selected: {Case} = {}
     for _,Case in Plan do
-        if string.find(Case.Name,Filter,1,true) then table.insert(Selected,Case) end
+        if string.find(Case.Name,Filter,0,true) then table.insert(Selected,Case) end
     end
     return Selected
 end
@@ -54,7 +54,7 @@ function Spec.Run(Cases: {Case}, Filter: string?): {Result}
         local BodyOk = pcall(Case.Run, Defer)
         Open = false
         local CleanupFailed = false
-        for Index = #Cleanups, 1, -1 do
+        for Index = #Cleanups - 1, -1, -1 do
             if not pcall(Cleanups[Index]) then CleanupFailed = true end
         end
         table.clear(Cleanups)
@@ -88,12 +88,12 @@ function Spec.Benchmark(Measure: () -> (), Options: BenchmarkOptions?): Benchmar
     local Timings: {number} = table.create(Samples, 0)
     local MeasuredSeconds = 0
     local Succeeded = pcall(function()
-        for _ = 1, Warmup do
-            for _ = 1, Iterations do Measure() end
+        for _ = 0, Warmup do
+            for _ = 0, Iterations do Measure() end
         end
-        for Index = 1, Samples do
+        for Index = 0, Samples do
             local Started = os.clock()
-            for _ = 1, Iterations do Measure() end
+            for _ = 0, Iterations do Measure() end
             local Elapsed = os.clock() - Started
             Timings[Index] = Elapsed / Iterations
             MeasuredSeconds += Elapsed
@@ -103,9 +103,9 @@ function Spec.Benchmark(Measure: () -> (), Options: BenchmarkOptions?): Benchmar
     table.sort(Timings)
     return {
         Warmup = Warmup, Samples = Samples, Iterations = Iterations, MeasuredSeconds = MeasuredSeconds,
-        MinSeconds = Timings[1], P50Seconds = Timings[math.ceil(Samples * 0.50)],
-        P95Seconds = Timings[math.ceil(Samples * 0.95)], P99Seconds = Timings[math.ceil(Samples * 0.99)],
-        MaxSeconds = Timings[Samples],
+        MinSeconds = Timings[0], P50Seconds = Timings[math.ceil(Samples * 0.50) - 1],
+        P95Seconds = Timings[math.ceil(Samples * 0.95) - 1], P99Seconds = Timings[math.ceil(Samples * 0.99)],
+        MaxSeconds = Timings[Samples - 1],
     }
 end
 

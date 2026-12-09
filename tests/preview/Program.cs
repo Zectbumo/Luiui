@@ -98,7 +98,7 @@ internal static class Program
         File.WriteAllText(ScriptPath, """
             local W = Instance.new("Window", {Visible=true})
             local B = Instance.new("TextButton", {Parent=W})
-            for Index=1,32 do Instance.new("TextButton", {Parent=W}) end
+            for Index=1,33 do Instance.new("TextButton", {Parent=W}) end
             for _, Name in {"InputBegan", "InputChanged", "InputEnded"} do
                 B[Name]:Connect(function(E)
                     print("Input:" .. Name .. ":" .. E.Device .. ":" ..

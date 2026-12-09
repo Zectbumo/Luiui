@@ -45,7 +45,7 @@ def Main():
                 continue
             if Name == 'message-viewer':
                 with (Project/'Src/Main.luau').open('a',encoding='utf-8') as Entry:
-                    Entry.write("""\nassert(string.find(Output.Text, 'bytes', 1, true))
+                    Entry.write("""\nassert(string.find(Output.Text, 'bytes', 0, true))
 Input.Text='invalid'
 assert(Output.Text=='Enter a supported JSON document.')
 Input.Text='{"x":1}'

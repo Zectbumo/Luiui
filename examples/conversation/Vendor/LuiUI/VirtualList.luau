@@ -27,12 +27,12 @@ function VirtualList.New(Viewport: ScrollingFrame, Options: any)
         return Id
     end
     local function Find(Offset: number): number
-        local Low, High = 1, #Items
+        local Low, High = 0, #Items - 1
         while Low <= High do
             local Middle = math.floor((Low + High) / 2)
             if Prefix[Middle + 1] <= Offset then Low = Middle + 1 else High = Middle - 1 end
         end
-        return math.min(Low, #Items)
+        return math.min(Low, #Items - 1)
     end
     local function Retire(Row: any)
         local Success = pcall(function() Row.Scope:Dispose() end)
@@ -56,7 +56,7 @@ function VirtualList.New(Viewport: ScrollingFrame, Options: any)
     local function Measure()
         local NextHeights, NextPrefix, Width = Build(Items)
         Heights = NextHeights; Prefix = NextPrefix
-        Viewport.CanvasSize = UDim2.fromOffset(Width, Prefix[#Items + 1])
+        Viewport.CanvasSize = UDim2.fromOffset(Width, Prefix[#Items])
     end
     function Value.Refresh(_Self: any)
         if not Alive or Rendering then return end
@@ -65,16 +65,16 @@ function VirtualList.New(Viewport: ScrollingFrame, Options: any)
             local Width = Viewport.AbsoluteSize.X
             local Offset = Viewport.AbsoluteCanvasPosition.Y
             local Height = Viewport.AbsoluteSize.Y
-            local First = #Items == 0 and 1 or math.max(1, Find(Offset) - Overscan)
-            local Last = #Items == 0 and 0 or math.min(#Items, Find(Offset + Height) + Overscan)
-            assert(Last - First + 1 <= MaxRows, '[LUI:Collection] ViewportRowLimit')
+            local First = if #Items == 0 then 0 else math.max(0, Find(Offset) - Overscan)
+            local End = if #Items == 0 then 0 else math.min(#Items, Find(Offset + Height) + Overscan + 1)
+            assert(End - First <= MaxRows, '[LUI:Collection] ViewportRowLimit')
             local Wanted: {[string]: number} = {}
-            for Index = First, Last do Wanted[Key(Items[Index])] = Index end
+            for Index = First, End do Wanted[Key(Items[Index])] = Index end
             local Retired = {}
             for Id in Active do if not Wanted[Id] then table.insert(Retired, Id) end end
             table.sort(Retired)
             for _, Id in Retired do local Row = Active[Id]; Active[Id] = nil; Retire(Row) end
-            for Index = First, Last do
+            for Index = First, End do
                 local Item = Items[Index]; local Id = Key(Item)
                 local Row = Active[Id]
                 if Row and Row.Item == Item and Row.Revision ~= Revision and Options.Update then
@@ -110,9 +110,9 @@ function VirtualList.New(Viewport: ScrollingFrame, Options: any)
         local NextIndex: {[string]: number} = {}
         for Index, Item in Next do local Id = Key(Item); assert(not NextIndex[Id], '[LUI:Collection] DuplicateKey'); NextIndex[Id] = Index end
         local Offset = Viewport.AbsoluteCanvasPosition.Y
-        local OldIndex = #Items > 0 and Find(Offset) or 0
-        local Anchor = OldIndex > 0 and Key(Items[OldIndex]) or nil
-        local Within = OldIndex > 0 and Offset - Prefix[OldIndex] or 0
+        local OldIndex = if #Items > 0 then Find(Offset) else nil
+        local Anchor = OldIndex and Key(Items[OldIndex]) or nil
+        local Within = OldIndex and Offset - Prefix[OldIndex] or 0
         local AtEnd = Offset >= math.max(0, Viewport.AbsoluteCanvasSize.Y - Viewport.AbsoluteSize.Y) - 1
         local ViewHeight = Viewport.AbsoluteSize.Y
         local NextHeights, NextPrefix, Width = Build(Next)
@@ -127,8 +127,8 @@ function VirtualList.New(Viewport: ScrollingFrame, Options: any)
                 Row.Frame.Size = UDim2.fromOffset(Width, Heights[Index])
             end
         end
-        Viewport.CanvasSize = UDim2.fromOffset(Width, Prefix[#Items + 1])
-        if FollowEnd and AtEnd then Viewport.CanvasPosition = Vector2.new(0, math.max(0, Prefix[#Items + 1] - ViewHeight))
+        Viewport.CanvasSize = UDim2.fromOffset(Width, Prefix[#Items])
+        if FollowEnd and AtEnd then Viewport.CanvasPosition = Vector2.new(0, math.max(0, Prefix[#Items] - ViewHeight))
         elseif Anchor and NextIndex[Anchor] then Viewport.CanvasPosition = Vector2.new(0, Prefix[NextIndex[Anchor]] + Within)
         else Viewport.CanvasPosition = Vector2.new(0, Offset) end
         Self:Refresh()
@@ -137,9 +137,9 @@ function VirtualList.New(Viewport: ScrollingFrame, Options: any)
         if not Alive then return end
         assert(not Rendering, '[LUI:Collection] ReentrantUpdate')
         local Offset = Viewport.AbsoluteCanvasPosition.Y
-        local Index = #Items > 0 and Find(Offset) or 0
-        local Anchor = Index > 0 and Key(Items[Index]) or nil
-        local Within = Index > 0 and Offset - Prefix[Index] or 0
+        local Index = if #Items > 0 then Find(Offset) else nil
+        local Anchor = Index and Key(Items[Index]) or nil
+        local Within = Index and Offset - Prefix[Index] or 0
         Measure()
         Revision += 1
         if Anchor then Viewport.CanvasPosition = Vector2.new(0, Prefix[IndexByKey[Anchor]] + Within) end

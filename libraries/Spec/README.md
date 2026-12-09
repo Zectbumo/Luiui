@@ -12,7 +12,7 @@ local Results = Spec.Run({{
         assert(State.Ready)
     end,
 }})
-assert(Results[1].Passed)
+assert(Results[0].Passed)
 ~~~
 
 `Run(Cases)` accepts a dense array with up to 128 distinct named cases. A name is a 1–64 byte ASCII label starting with a letter and containing letters, digits, spaces, hyphens, dots or underscores. All names and functions are validated and captured before the first case executes. Cases run in order. Each may register up to 32 cleanup functions. Cleanup runs in reverse registration order after success or failure. Cleanup failure does not skip the remaining callbacks or cases.

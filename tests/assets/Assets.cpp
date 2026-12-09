@@ -71,7 +71,7 @@ int main() {
     Failures+=Check(!Lui_ImageCompleted(Runtime,Retired.first,Retired.second,1),"destroyed image received completion");
     Failures+=Check(Lui_RunScript(Runtime,R"(
         Images={}
-        for Index=1,33 do Images[Index]=Instance.new('ImageLabel',{Source='logo.png'}) end
+        for Index=1,34 do Images[Index]=Instance.new('ImageLabel',{Source='logo.png'}) end
     )","ImageAdmission"),Lui_GetLastError(Runtime));
     Failures+=Check(Lui_RunScript(Runtime,"assert(Images[33].LoadState=='Failed'); for _,Image in Images do Image:Destroy() end","ImageLimit"),Lui_GetLastError(Runtime));
     Lui_Destroy(Runtime);

@@ -216,7 +216,7 @@ internal sealed partial class WinUIBackend
                 Pump();
             }
             if(MaskCase=="overflow") {
-                FrameRun("for Index=1,17 do Instance.new('Frame',{Parent=W,Position=UDim2.fromOffset(24+Index*14,250),Size=UDim2.fromOffset(8,8),ZIndex=30,BackgroundColor3=Color3.fromRGB(40,100,180),BackgroundTransparency=0,BorderSizePixel=0,CornerRadius=0}) end");
+                FrameRun("for Index=1,18 do Instance.new('Frame',{Parent=W,Position=UDim2.fromOffset(24+Index*14,250),Size=UDim2.fromOffset(8,8),ZIndex=30,BackgroundColor3=Color3.fromRGB(40,100,180),BackgroundTransparency=0,BorderSizePixel=0,CornerRadius=0}) end");
                 Pump();
             }
             AutomaticMaskApplied=CodeMaskStates.TryGetValue(Target,out CodeMaskState? Mask) && Mask.Applied;
@@ -387,7 +387,7 @@ internal sealed partial class WinUIBackend
             FrameRun("""
                 W=Instance.new('Window',{Title='LUI CodeEditor performance',Visible=true,Size=UDim2.fromOffset(680,360)})
                 Ranges={}
-                for Index=0,127 do Ranges[Index+1]={Start=Index*256,End=Index*256+4,Color=0xA43218} end
+                for Index=0,128 do Ranges[Index]={Start=Index*256,End=Index*256+4,Color=0xA43218} end
                 Editor=Instance.new('CodeEditor',{Parent=W,Text=string.rep('a',32768),Position=UDim2.fromOffset(16,24),Size=UDim2.fromOffset(630,290)})
                 PerfChanges=0;PerfStyleEnabled=false
                 Editor.TextChanged:Connect(function()

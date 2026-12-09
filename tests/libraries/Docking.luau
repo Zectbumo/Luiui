@@ -13,10 +13,10 @@ assert(M:Restore(Json.Decode(Json.Encode(M:Snapshot()))))
 local BeforeTear=Json.Encode(M:Snapshot())
 assert(M:Float("Inspector"))
 local Torn=M:Snapshot()
-local Hint=Torn.Floats[1].OriginSplit
+local Hint=Torn.Floats[0].OriginSplit
 assert(Hint and Hint.First and Hint.Anchor=="Inner")
 assert(M:Restore(Json.Decode(Json.Encode(Torn))))
-assert(M:Redock(Torn.Floats[1].Id))
+assert(M:Redock(Torn.Floats[0].Id))
 assert(Json.Encode(M:Snapshot())==BeforeTear)
 assert(M:Hide("Inspector"))
 assert(M:Restore(Json.Decode(Json.Encode(M:Snapshot()))) and M:Show("Inspector"))

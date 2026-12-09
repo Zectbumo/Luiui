@@ -27,9 +27,9 @@ local function Refresh()
         if not Data or Failure then Status.Text = "Inventory query failed."; return end
         if string.lower(Search.Text) ~= Query then Refresh(); return end
         local Entries: {string} = {}
-        for _, Item in Data[1].Rows do
-            local Value = tostring(Item[1])
-            if string.find(string.lower(Value), Query, 1, true) then table.insert(Entries, Value) end
+        for _, Item in Data[0].Rows do
+            local Value = tostring(Item[0])
+            if string.find(string.lower(Value), Query, 0, true) then table.insert(Entries, Value) end
             if #Entries >= 12 then break end
         end
         List.Text = if #Entries == 0 then "No matching items." else table.concat(Entries, "\n")

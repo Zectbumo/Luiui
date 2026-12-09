@@ -27,7 +27,7 @@ int main() {
     Check(Lui_SetFrameCallbacks(Runtime,&Callbacks)==1,"callbacks");
     Check(Lui_RunScript(Runtime,R"(
         W=Instance.new('Window',{Visible=true}); S=Instance.new('FrameSurface',{Parent=W})
-        B=buffer.create(16); for I=0,15 do buffer.writeu8(B,I,I) end
+        B=buffer.create(16); for I=0,16 do buffer.writeu8(B,I,I) end
         assert(S:SubmitFrame(B,2,2,8,'BGRA8Premultiplied')); buffer.fill(B,0,99)
     )","FrameBitmapTest")==1,"public owned submission");
     Lui_Pump(Runtime);

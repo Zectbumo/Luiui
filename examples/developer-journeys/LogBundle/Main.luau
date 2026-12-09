@@ -9,7 +9,7 @@ local function Fail(Message: string, Code: number)
     Stdio.WriteError("[LogBundle:Input] " .. Message .. "\n", function() end)
 end
 if #Args ~= 1 then Fail("Pass one regular expression.", 2); return end
-local Valid, Pattern = pcall(Regex.Compile, Args[1])
+local Valid, Pattern = pcall(Regex.Compile, Args[0])
 if not Valid then Fail("The regular expression is invalid.", 2); return end
 local Lines: {string} = {}
 local Bytes = 0

@@ -33,9 +33,9 @@ local function Bounds(Options: Limits?): (number, number, number)
 end
 
 local function ValidUtf8(Text: string, Checkpoint: (() -> ())?)
-    local Index, Length = 1, #Text
+    local Index, Length = 0, #Text
     local NextCheckpoint = 256
-    while Index <= Length do
+    while Index < Length do
         if Checkpoint and Index >= NextCheckpoint then Checkpoint(); NextCheckpoint = Index + 256 end
         local First = string.byte(Text, Index)
         local Count, Scalar, Minimum = 0, 0, 0
@@ -44,8 +44,8 @@ local function ValidUtf8(Text: string, Checkpoint: (() -> ())?)
         elseif First >= 224 and First <= 239 then Count, Scalar, Minimum = 2, First - 224, 2048
         elseif First >= 240 and First <= 244 then Count, Scalar, Minimum = 3, First - 240, 65536
         else Fail("InvalidUtf8") end
-        if Index + Count > Length then Fail("InvalidUtf8") end
-        for Offset = 1, Count do
+        if Index + Count >= Length then Fail("InvalidUtf8") end
+        for Offset = 1, Count + 1 do
             local Byte = string.byte(Text, Index + Offset)
             if Byte < 128 or Byte > 191 then Fail("InvalidUtf8") end
             Scalar = Scalar * 64 + Byte - 128
@@ -82,11 +82,11 @@ function Json.Encode(Input: any, Options: Limits?): string
     local function Quote(Text: string)
         if #Text > MaxBytes then Fail("LimitExceeded") end
         ValidUtf8(Text); Append('"')
-        local Start = 1
-        for Index = 1, #Text do
+        local Start = 0
+        for Index = 0, #Text do
             local Byte = string.byte(Text, Index)
             if Byte < 32 or Byte == 34 or Byte == 92 then
-                Append(string.sub(Text, Start, Index - 1))
+                Append(string.sub(Text, Start, Index))
                 if Byte == 34 then Append('\\"')
                 elseif Byte == 92 then Append('\\\\')
                 else Append(string.format("\\u%04x", Byte)) end
@@ -108,11 +108,11 @@ function Json.Encode(Input: any, Options: Limits?): string
             if Meta ~= nil and Meta ~= ArrayMeta and Meta ~= ObjectMeta then Fail("InvalidValue") end
             if Active[Item] then Fail("Cycle") end
             Active[Item] = true
-            local Count, Largest, KeyBytes, HasNumber, HasString = 0, 0, 0, false, false
+            local Count, Largest, KeyBytes, HasNumber, HasString = 0, -1, 0, false, false
             for Key in next, Item do
                 Count += 1
                 if Count > MaxNodes - Nodes then Fail("LimitExceeded") end
-                if type(Key) == "number" and Key % 1 == 0 and Key >= 1 and Key <= MaxNodes then
+                if type(Key) == "number" and Key % 1 == 0 and Key >= 0 and Key < MaxNodes then
                     HasNumber = true; Largest = math.max(Largest, Key)
                 elseif type(Key) == "string" then
                     KeyBytes += #Key
@@ -122,10 +122,10 @@ function Json.Encode(Input: any, Options: Limits?): string
             end
             local IsArray = Meta == ArrayMeta or (Meta == nil and HasNumber)
             if IsArray then
-                if HasString or Largest ~= Count then Fail("InvalidValue") end
+                if HasString or Largest + 1 ~= Count then Fail("InvalidValue") end
                 Append("[")
-                for Index = 1, Count do
-                    if Index > 1 then Append(",") end
+                for Index = 0, Count do
+                    if Index > 0 then Append(",") end
                     Value(rawget(Item, Index), Depth + 1)
                 end
                 Append("]")
@@ -138,7 +138,7 @@ function Json.Encode(Input: any, Options: Limits?): string
                 for Key in next, Item do table.insert(Keys, Key :: string) end
                 table.sort(Keys)
                 for Index, Key in Keys do
-                    Node(); if Index > 1 then Append(",") end
+                    Node(); if Index > 0 then Append(",") end
                     Quote(Key); Append(":"); Value(rawget(Item, Key), Depth + 1)
                 end
                 Append("}")
@@ -156,7 +156,7 @@ function Json.Decode(Text: string, Options: Limits?, Checkpoint: (() -> ())?): a
     if type(Text) ~= "string" then Fail("InvalidValue") end
     if #Text > MaxBytes then Fail("LimitExceeded") end
     ValidUtf8(Text, Checkpoint)
-    local Index, Nodes, Length = 1, 0, #Text
+    local Index, Nodes, Length = 0, 0, #Text
     local NextCheckpoint = 256
     local function Node()
         Nodes += 1; if Nodes > MaxNodes then Fail("LimitExceeded") end
@@ -170,7 +170,7 @@ function Json.Decode(Text: string, Options: Limits?, Checkpoint: (() -> ())?): a
     end
     local function Hex(): number
         local Result = 0
-        for _ = 1, 4 do
+        for _ = 0, 4 do
             local Digit = Byte(); Index += 1
             if Digit >= 48 and Digit <= 57 then Digit -= 48
             elseif Digit >= 65 and Digit <= 70 then Digit -= 55
@@ -185,14 +185,14 @@ function Json.Decode(Text: string, Options: Limits?, Checkpoint: (() -> ())?): a
         Index += 1
         local Start = Index
         local Parts: {string} = {}
-        while Index <= Length do
+        while Index < Length do
             local Current = Byte()
             if Current == 34 then
-                table.insert(Parts, string.sub(Text, Start, Index - 1)); Index += 1
+                table.insert(Parts, string.sub(Text, Start, Index)); Index += 1
                 return table.concat(Parts)
             elseif Current < 32 then Fail("InvalidJson")
             elseif Current == 92 then
-                table.insert(Parts, string.sub(Text, Start, Index - 1)); Index += 1
+                table.insert(Parts, string.sub(Text, Start, Index)); Index += 1
                 local Escape = Byte(); Index += 1
                 if Escape == 34 then table.insert(Parts, '"')
                 elseif Escape == 92 then table.insert(Parts, "\\")
@@ -236,7 +236,7 @@ function Json.Decode(Text: string, Options: Limits?, Checkpoint: (() -> ())?): a
             if Byte() < 48 or Byte() > 57 then Fail("InvalidJson") end
             repeat Index += 1 until Byte() < 48 or Byte() > 57
         end
-        local Result = tonumber(string.sub(Text, Start, Index - 1))
+        local Result = tonumber(string.sub(Text, Start, Index))
         if Result == nil or Result ~= Result or Result == math.huge or Result == -math.huge then Fail("InvalidJson") end
         return Result :: number
     end
@@ -270,13 +270,13 @@ function Json.Decode(Text: string, Options: Limits?, Checkpoint: (() -> ())?): a
                 Index += 1
             end
         end
-        if string.sub(Text, Index, Index + 3) == "true" then Index += 4; return true end
-        if string.sub(Text, Index, Index + 4) == "false" then Index += 5; return false end
-        if string.sub(Text, Index, Index + 3) == "null" then Index += 4; return Null end
+        if string.sub(Text, Index, Index + 4) == "true" then Index += 4; return true end
+        if string.sub(Text, Index, Index + 5) == "false" then Index += 5; return false end
+        if string.sub(Text, Index, Index + 4) == "null" then Index += 4; return Null end
         return Fail("InvalidJson")
     end
     local Result = Value(1); Space()
-    if Index <= Length then Fail("InvalidJson") end
+    if Index < Length then Fail("InvalidJson") end
     return Result
 end
 

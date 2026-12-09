@@ -47,29 +47,29 @@ def Main():
 local D=require("@SQLite/SQLite")
 local S=require("@Stdio/Stdio")
 local Args=S.Arguments()
-local Db=D.OpenLive(tonumber(Args[2]) or 2000)
+local Db=D.OpenLive(tonumber(Args[1]) or 2000)
 S.SetExitStatus(7)
 local function Finish(Results,Failure)
     Db:Close()
     if Failure then
         S.Write(Failure,function() S.SetExitStatus(1) end)
     elseif Results then
-        local Rows=Results[#Results].Rows
-        S.Write(if Rows[1] then tostring(Rows[1][1]) else "ok",function() S.SetExitStatus(0) end)
+        local Rows=Results[#Results - 1].Rows
+        S.Write(if Rows[0] then tostring(Rows[0][0]) else "ok",function() S.SetExitStatus(0) end)
     end
 end
-if Args[1]=="seed" then
+if Args[0]=="seed" then
     local Groups={ {Sql="CREATE TABLE data (content BLOB NOT NULL)",Bindings={{}}},
         {Sql="INSERT INTO data VALUES (?)",Bindings={{buffer.create(32768)}}} } :: {D.Batch}
-    for _=1,8 do table.insert(Groups,{Sql="INSERT INTO data SELECT content FROM data",Bindings={{}}}) end
+    for _=1,9 do table.insert(Groups,{Sql="INSERT INTO data SELECT content FROM data",Bindings={{}}}) end
     Db:Transaction(Groups,Finish)
-elseif Args[1]=="change" then
+elseif Args[0]=="change" then
     Db:Execute("UPDATE data SET content=?",{string.rep("x",32768)},Finish)
-elseif Args[1]=="count" then
+elseif Args[0]=="count" then
     Db:Execute("SELECT count(*) FROM data WHERE typeof(content)='blob'",{},Finish)
-elseif Args[1]=="deny" then
+elseif Args[0]=="deny" then
     Db:Execute("ATTACH DATABASE 'other.db' AS other",{},Finish)
-elseif Args[1]=="cancel" then
+elseif Args[0]=="cancel" then
     local R=Db:Execute("INSERT INTO note(body) VALUES (?)",{"canceled_write"},Finish)
     R:Cancel()
 end

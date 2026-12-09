@@ -21,7 +21,7 @@ local Query = ""
 local KindFilter = "All"
 local SortMode = "Popular"
 local PageIndex = 1
-local DetailIndex = 1
+local DetailIndex = 0
 local MemoryGb = 6
 local AutoUpdate = true
 local Pending = {}
@@ -80,7 +80,7 @@ AddLabel(Sidebar, "NavigationHeading", "WORKSPACE", 18, 99, 190, 24)
 
 local Navigation = {}
 for Index, Name in {"Play", "Discover", "Downloads", "Settings"} do
-    Navigation[Name] = AddButton(Sidebar, "Navigate" .. Name, Name, 18, 132 + (Index - 1) * 50, 184, 42, function()
+    Navigation[Name] = AddButton(Sidebar, "Navigate" .. Name, Name, 18, 132 + Index * 50, 184, 42, function()
         Section = Name
         QueueRender()
     end)
@@ -100,7 +100,7 @@ local Search = Instance.new("TextBox", {
 local FilterButtons = {}
 for Index, Kind in {"All", "Modpacks", "Mods", "Packs"} do
     FilterButtons[Kind] = AddButton(Main, "Filter" .. Kind, Kind,
-        370 + (Index - 1) * 90, 87, 84, 38, function()
+        370 + Index * 90, 87, 84, 38, function()
             KindFilter = Kind
             PageIndex = 1
             Section = "Discover"
@@ -138,7 +138,7 @@ local function GetMatches()
             (KindFilter == "Mods" and Project.Kind == "Mod") or
             (KindFilter == "Packs" and Project.Kind == "Resource pack")
         local SearchText = string.lower(Project.Name .. " " .. Project.Kind .. " " .. Project.Summary)
-        if MatchesKind and string.find(SearchText, LowerQuery, 1, true) then
+        if MatchesKind and string.find(SearchText, LowerQuery, 0, true) then
             table.insert(Matches, Index)
         end
     end
@@ -231,12 +231,12 @@ local function RenderDiscover(Page)
         AddLabel(Page, "NoResults", "No matching projects. Try another search or category.",
             0, 75, 810, 100)
     end
-    for Slot = 1, 4 do
+    for Slot = 0, 4 do
         local Index = Matches[(PageIndex - 1) * 4 + Slot]
         if Index then
             local Project = Projects[Index]
-            local X = ((Slot - 1) % 2) * 420
-            local Y = math.floor((Slot - 1) / 2) * 174 + 38
+            local X = (Slot % 2) * 420
+            local Y = math.floor(Slot / 2) * 174 + 38
             local Badge = Project.Installed and "INSTALLED" or Pending[Index] and "INSTALLING" or "VIEW PROJECT"
             AddButton(Page, "Project" .. Index,
                 "◆  " .. Project.Name .. "\n" .. Project.Kind .. "  •  MC " .. Project.Version ..

@@ -92,7 +92,7 @@ def Prepare(Root, Case, Count, Frames=False, Gated=False, FrameProfile=None, Des
             """local Workers = require("@Workers/Workers")
 return Workers.Handler(function(Limit)
     local Sum = 0
-    for Index = 1, Limit do Sum = (Sum + Index * 17) % 65521 end
+    for Index = 1, Limit + 1 do Sum = (Sum + Index * 17) % 65521 end
     return Sum
 end)
 """, encoding="utf-8")

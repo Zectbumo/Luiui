@@ -22,7 +22,7 @@ Instance.new("UIGridLayout", {
     Parent = Root,
 })
 
-for Index = 1, 6 do
+for Index = 1, 7 do
     local Tile = Instance.new("TextButton", {
         Text = "Tile " .. Index,
         LayoutOrder = Index,

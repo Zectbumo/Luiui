@@ -7,7 +7,7 @@ local SQLite = require("@SQLite/SQLite")
 local Db = SQLite.Open()
 Db:Execute("SELECT ? AS message", {"hello"}, function(Results, Failure)
     assert(Results and not Failure)
-    print(Results[1].Rows[1][1])
+    print(Results[0].Rows[0][0])
     Db:Close()
 end)
 ~~~

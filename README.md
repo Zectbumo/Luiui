@@ -1,6 +1,6 @@
 # LUI
 
-LUI is an application framework for Luau. Build interfaces with Instances, properties, signals and services; LUI owns layout, scheduling and lifecycle while WinUI 3, GTK4 and an experimental shared-runtime WASM/DOM host render the interface.
+LUI is an application framework for [Luaua](https://github.com/Zectbumo/luaua), a zero-based fork of Luau. Build interfaces with Instances, properties, signals and services; LUI owns layout, scheduling and lifecycle while WinUI 3, GTK4 and an experimental shared-runtime WASM/DOM host render the interface. See the [migration notes](docs/COMPATIBILITY.md) when bringing an existing Luau application to this checkout.
 
 **Experimental, version 0.0.1.** Windows x64, a selected Ubuntu GTK/X11 desktop profile and the selected Chromium/Firefox/Playwright WebKit browser profile have passed their qualification gates. LUI is not a stable SDK or a signed release. See [platform support and limitations](docs/PLATFORMS.md).
 
@@ -21,19 +21,13 @@ Window.Visible = true
 Visit the **[LUI documentation website](https://gmoddev.github.io/LUI/)** for your
 first project, a modular project-library tutorial and the searchable API reference.
 
-Try the [Windows preview.2 download](https://github.com/gmoddev/LUI/releases/tag/sdk-v0.1.0-preview.2)
-and follow the [SDK guide](docs/SDK.md) to create your first app with VS Code.
-Preview.2 includes explicit Restart App, source-file enrollment and optional
-Workbench, JSON and numeric-input libraries. The [preview.1 archive](https://github.com/gmoddev/LUI/releases/tag/sdk-v0.1.0-preview.1)
-remains available for pinned projects. The preview is unsigned and experimental.
-This is an early, unsigned preview; first-time setup on a fresh Windows PC is
-still being tested.
-
-To build the framework from source:
+Build this Luaua port from source:
 
 1. Follow the [build guide](docs/BUILD.md).
 2. Run [hello.luau](examples/hello.luau) or the [modular application](examples/modular/README.md).
 3. Explore the [launcher dashboard](examples/dashboard/README.md) and the [10,000-item conversation](examples/conversation/README.md).
+
+For existing upstream Luau projects, see the [preview SDK guide](docs/SDK.md) and the [Windows preview.2 archive](https://github.com/gmoddev/LUI/releases/tag/sdk-v0.1.0-preview.2).
 
 ## Features
 

@@ -38,7 +38,7 @@ def Main():
         Check('binary-megabyte', Bytes, Bytes)
         Check('empty-input')
         Source('assert(not S.IsTerminal("stdin") and not S.IsTerminal("stdout") and not S.IsTerminal("stderr"))\n'
-               'local A = S.Arguments(); assert(#A == 4 and A[1] == "" and A[2] == "--help" and A[3] == \'a"b\' and A[4] == "雪\\\\")\n'
+               'local A = S.Arguments(); assert(#A == 4 and A[0] == "" and A[1] == "--help" and A[2] == \'a"b\' and A[3] == "雪\\\\")\n'
                'S.Write("out\\0\\255", function(Status) assert(Status == "Ok") end)\n'
                'S.WriteError("[LUI:Headless] Failed\\0\\255", function(Status) assert(Status == "Ok") end)\n'
                'print("PRIVATE"); S.SetExitStatus(7)\n')

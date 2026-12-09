@@ -17,10 +17,10 @@ function Messages.Encode(Value: any): string
 end
 function Messages.Decode(Packet: string): any
     assert(type(Packet) == "string" and #Packet >= 5 and #Packet <= 65536, "[LUI:Messages] InvalidPacket")
-    local Tag = string.sub(Packet, 1, 5)
-    if Tag == "LUM1B" then return buffer.fromstring(string.sub(Packet, 6)) end
+    local Tag = string.sub(Packet, 0, 5)
+    if Tag == "LUM1B" then return buffer.fromstring(string.sub(Packet, 5)) end
     assert(Tag == "LUM1J", "[LUI:Messages] InvalidPacket")
-    return Json.Decode(string.sub(Packet, 6), Limits)
+    return Json.Decode(string.sub(Packet, 5), Limits)
 end
 function Messages.Mailbox(MaxMessages: number?, MaxBytes: number?): Mailbox
     local Slots = if MaxMessages == nil then 32 else MaxMessages

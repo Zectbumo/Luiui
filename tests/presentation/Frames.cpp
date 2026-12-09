@@ -131,13 +131,13 @@ void ApiAndValidation() {
         Reject(buffer.create(3),1,1,4,'BGRA8Premultiplied'); Reject(buffer.create(5),1,1,4,'BGRA8Premultiplied')
         Reject({},1,1,4,'BGRA8Premultiplied'); Reject(B,'1',1,4,'BGRA8Premultiplied')
         assert(not S:SubmitFrame()); assert(not S:SubmitFrame(B,1,1,4,'BGRA8Premultiplied',true))
-        for I=1,1000 do Reject(B,I+2,I%1080+1,I*7919,'BGRA8Premultiplied') end
+        for I=1,1001 do Reject(B,I+2,I%1080+1,I*7919,'BGRA8Premultiplied') end
         local Large=buffer.create(1920*1080*4)
         assert(S:SubmitFrame(Large,1920,1080,1920*4,'BGRA8Premultiplied'))
         assert(S.FrameState=='Pending'); S:ClearFrame(); S:ClearFrame(); assert(S.FrameState=='Empty')
         Reject(B,1920,1080,8192,'BGRA8Premultiplied')
         Large=nil
-        for I=1,100 do Put(I) end
+        for I=1,101 do Put(I) end
         assert(S.FrameState=='Pending')
     )");
     auto Before = Stats(Runtime);
@@ -145,9 +145,9 @@ void ApiAndValidation() {
     Lui_Pump(Runtime); Run(Runtime, "assert(S.FrameState=='Ready'); C=S:Clone(); assert(C.FrameState=='Empty'); C:Destroy()");
     Run(Runtime, "S:Destroy(); S:Destroy(); S:ClearFrame(); local Ok,Code=S:SubmitFrame(B,1,1,4,'BGRA8Premultiplied'); assert(not Ok and Code=='Closed')");
     Check(Stats(Runtime).PixelBytes == 0 && Stats(Runtime).Surfaces == 0, "clear/destroy release");
-    Run(Runtime, "T={}; for I=1,4 do T[I]=Instance.new('FrameSurface') end; assert(not pcall(function() Instance.new('FrameSurface') end)); assert(not pcall(function() T[1]:Clone() end)); for _,V in T do V:Destroy() end");
+    Run(Runtime, "T={}; for I=1,5 do T[I]=Instance.new('FrameSurface') end; assert(not pcall(function() Instance.new('FrameSurface') end)); assert(not pcall(function() T[1]:Clone() end)); for _,V in T do V:Destroy() end");
     Check(Stats(Runtime).Surfaces == 0, "quota rejection rollback");
-    Run(Runtime, "Group=Instance.new('Frame'); for I=1,3 do Instance.new('FrameSurface',{Parent=Group}) end; assert(not pcall(function() Group:Clone() end))");
+    Run(Runtime, "Group=Instance.new('Frame'); for I=1,4 do Instance.new('FrameSurface',{Parent=Group}) end; assert(not pcall(function() Group:Clone() end))");
     Check(Stats(Runtime).Surfaces == 3, "failed recursive clone retires every partial surface");
     Run(Runtime, "Group:Destroy()");
     Lui_Destroy(Runtime);
@@ -248,8 +248,8 @@ void BackpressureAndVisibility() {
     Lui_FrameComplete(Value.Leases.back(), 0); Lui_Pump(Runtime); Run(Runtime, "assert(S.FrameState=='Failed'); S:ClearFrame()");
     Value.Release(); Value.Staging = false; Value.Synchronous = true;
     Run(Runtime, R"(
-        Surfaces={S}; for I=2,4 do Surfaces[I]=Instance.new('FrameSurface',{Parent=W}) end
-        for I=1,100 do for J,V in Surfaces do buffer.writeu8(B,0,I); assert(V:SubmitFrame(B,1,1,4,'BGRA8Premultiplied')) end end
+        Surfaces={S}; for I=1,4 do Surfaces[I]=Instance.new('FrameSurface',{Parent=W}) end
+        for I=1,101 do for J,V in Surfaces do buffer.writeu8(B,0,I); assert(V:SubmitFrame(B,1,1,4,'BGRA8Premultiplied')) end end
         Responded=false; task.defer(function() Responded=true end)
     )");
     const auto Before = Value.Sequences.size(); Lui_Pump(Runtime);
@@ -262,7 +262,7 @@ void SaturationAndPrivacy() {
     LuiDiagnosticPolicyV1 Policy{sizeof(Policy), 1, LUI_DIAGNOSTICS_DEVELOPMENT, 0};
     auto* Runtime = Lui_CreateWithPolicy(&Policy); Install(Runtime, Value); Run(Runtime, Setup);
     Value.Synchronous = true;
-    Run(Runtime, "P=buffer.create(8*1024*1024); T={S}; for I=2,4 do T[I]=Instance.new('FrameSurface',{Parent=W}) end; function Big(V) return V:SubmitFrame(P,1,1024,8192,'BGRA8Premultiplied') end; for _,V in T do assert(Big(V)) end");
+    Run(Runtime, "P=buffer.create(8*1024*1024); T={S}; for I=1,4 do T[I]=Instance.new('FrameSurface',{Parent=W}) end; function Big(V) return V:SubmitFrame(P,1,1024,8192,'BGRA8Premultiplied') end; for _,V in T do assert(Big(V)) end");
     // Padding is removed: use a true near-8MiB payload for global saturation.
     Run(Runtime, "P=buffer.create(1920*1080*4); function Big(V) return V:SubmitFrame(P,1920,1080,7680,'BGRA8Premultiplied') end; for _,V in T do assert(Big(V)) end");
     Lui_Pump(Runtime);
@@ -294,7 +294,7 @@ void Unsupported() {
 void Overproduction() {
     Adapter Value; Value.Synchronous = true;
     auto* Runtime = Lui_Create(); Install(Runtime, Value); Run(Runtime, Setup);
-    Run(Runtime, "Counter=0; function Burst() for I=1,4 do Counter+=1; Put(Counter%256) end end");
+    Run(Runtime, "Counter=0; function Burst() for I=1,5 do Counter+=1; Put(Counter%256) end end");
     for (int Tick = 1; Tick <= 250; ++Tick) {
         Run(Runtime, "Burst()"); Lui_Pump(Runtime);
         Check(Value.FirstBytes.back() == (Tick*4)%256, "virtual 120Hz producer / 30Hz pump selects newest");
@@ -343,7 +343,7 @@ void AllocationAndStagingBounds() {
     Value.Release(); Check(Stats(Runtime).PixelBytes == 0, "surface ceiling cleanup"); Lui_Destroy(Runtime);
     Value.Synchronous = true; Value.Staging = true;
     Runtime = Lui_Create(); Install(Runtime, Value); Run(Runtime, Setup);
-    Run(Runtime, "T={S}; P=buffer.create(1920*1080*4); for I=2,4 do T[I]=Instance.new('FrameSurface',{Parent=W}) end; for _,V in T do assert(V:SubmitFrame(P,1920,1080,7680,'BGRA8Premultiplied')) end");
+    Run(Runtime, "T={S}; P=buffer.create(1920*1080*4); for I=1,4 do T[I]=Instance.new('FrameSurface',{Parent=W}) end; for _,V in T do assert(V:SubmitFrame(P,1920,1080,7680,'BGRA8Premultiplied')) end");
     Lui_Pump(Runtime); Before = Stats(Runtime);
     Check(Before.PixelBytes == Before.StagingBytes && Before.PixelBytes + Before.StagingBytes <= 64*1024*1024, "native staging participates in domain budget");
     Run(Runtime, "local Ok,Code=S:SubmitFrame(P,1920,1080,7680,'BGRA8Premultiplied'); assert(not Ok and Code=='WouldBlock'); for _,V in T do V:Destroy() end");

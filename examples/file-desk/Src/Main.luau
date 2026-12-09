@@ -29,7 +29,7 @@ local Alive, Busy, Dirty = true, false, false
 local function Report(Text: string) if Alive then Status.Text = Text end end
 local function Button(Name: string, Text: string, Index: number, Action: () -> ())
     local Value = Instance.new('TextButton', {Parent = Root, Name = Name, Text = Text, TextSize = 14,
-        Position = UDim2.new(((Index - 1) % 5) / 5, 20, 0, 66 + math.floor((Index - 1) / 5) * 46), Size = UDim2.new(1 / 5, -24, 0, 38)})
+        Position = UDim2.new((Index % 5) / 5, 20, 0, 66 + math.floor(Index / 5) * 46), Size = UDim2.new(1 / 5, -24, 0, 38)})
     Value.Activated:Connect(Action)
 end
 local function ReadFile(File: Files.File, Before: string)
@@ -40,7 +40,7 @@ local function ReadFile(File: Files.File, Before: string)
         Busy = false; Current = nil
         if Failure or not Bytes then Report('File was not read: ' .. (Failure or 'Unavailable')); return end
         local Text = buffer.tostring(Bytes)
-        if #Text > 8192 or not utf8.len(Text) or string.find(Text, '\0', 1, true) then Report('Choose a UTF-8 text file of at most 8,192 bytes.'); return end
+        if #Text > 8192 or not utf8.len(Text) or string.find(Text, '\0', 0, true) then Report('Choose a UTF-8 text file of at most 8,192 bytes.'); return end
         if Editor.Text ~= Before then Report('Your newer edits were kept. Open the file again when ready.'); return end
         Editor.Text = Text; Dirty = false; Selected.Text = File.Name
         Report('Opened for reading. Save as writes a copy; Save note keeps a copy in this app.')
@@ -83,7 +83,7 @@ Button('Restore', 'Restore note', 3, function()
         elseif Editor.Text ~= Before then Report('You edited the note while it loaded. Your edits were kept.')
         elseif Bytes then
             local Text = buffer.tostring(Bytes)
-            if not utf8.len(Text) or string.find(Text, '\0', 1, true) then Report('Saved note is not valid text.'); return end
+            if not utf8.len(Text) or string.find(Text, '\0', 0, true) then Report('Saved note is not valid text.'); return end
             Editor.Text = Text; Dirty = false; Report('Note restored.')
         else Report('There is no saved note yet.') end
     end)
@@ -103,7 +103,7 @@ Button('Paste', 'Paste note', 5, function()
         Busy = false
         if Failure then Report('Clipboard read failed: ' .. Failure)
         elseif Editor.Text ~= Before then Report('You edited the note while the clipboard loaded. Your edits were kept.')
-        elseif Text and #Text <= 8192 and utf8.len(Text) and not string.find(Text, '\0', 1, true) then Editor.Text = Text; Report('Clipboard text pasted. Save the note to keep it.')
+        elseif Text and #Text <= 8192 and utf8.len(Text) and not string.find(Text, '\0', 0, true) then Editor.Text = Text; Report('Clipboard text pasted. Save the note to keep it.')
         else Report('Clipboard text is empty or exceeds the note limit.') end
     end) end)
     if not Started then Busy = false; Report('Clipboard read could not start. You can retry.') end
@@ -146,7 +146,7 @@ Button('Folder', 'Open folder', 8, function()
             Busy = false; Current = nil
             if not Entries or ListFailure then Report('Folder could not be listed: ' .. (ListFailure or 'Unavailable')); return end
             local Names: {string} = {}
-            for Index, Entry in Entries do if Index <= 12 then table.insert(Names, Entry.Name .. (if Entry.IsDirectory then '/' else '')) end end
+            for Index, Entry in Entries do if Index < 12 then table.insert(Names, Entry.Name .. (if Entry.IsDirectory then '/' else '')) end end
             Selected.Text = SelectedFolder.Name .. ': ' .. table.concat(Names, ', ')
             Report(tostring(#Entries) .. ' entries. Type a file name above, then choose Open named file. Subfolders are listed; only files can be opened.')
         end)

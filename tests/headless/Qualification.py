@@ -140,12 +140,12 @@ def Main():
                     Capabilities=("network.client",), Arguments=(*Arguments, "--http-public-only"),
                     Contains=("Exit=0", "HttpLiveBeforeShutdown=0"))
                 Run("http-cancellation", Prefix + "task.spawn(function() local Ok, E = pcall(function() "
-                    "Http:GetAsync(Url .. '/stall') end); assert(not Ok and string.find(E, 'Canceled', 1, true)) end); "
+                    "Http:GetAsync(Url .. '/stall') end); assert(not Ok and string.find(E, 'Canceled', 0, true)) end); "
                     "task.defer(function() Http:CancelAll() end)", Capabilities=("network.client",),
                     Arguments=Arguments, Contains=("Exit=0", "HttpLiveBeforeShutdown=0"))
                 Run("http-timeout", Prefix + "task.spawn(function() local Ok, E = pcall(function() "
                     "Http:RequestAsync({Url = Url .. '/stall', TimeoutMs = 30}) end); "
-                    "assert(not Ok and string.find(E, 'TimedOut', 1, true)) end)", Capabilities=("network.client",),
+                    "assert(not Ok and string.find(E, 'TimedOut', 0, true)) end)", Capabilities=("network.client",),
                     Arguments=Arguments, Contains=("Exit=0", "HttpLiveBeforeShutdown=0"))
                 Run("shutdown-outstanding-http", Prefix + "task.spawn(function() Http:GetAsync(Url .. '/stall') end)",
                     Expected=124, Capabilities=("network.client",), Arguments=(*Arguments, "--timeout-ms", "30"),

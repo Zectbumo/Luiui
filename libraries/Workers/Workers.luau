@@ -43,7 +43,7 @@ local function Word(Value: number?, Default: number, Minimum: number, Maximum: n
     return Result
 end
 local function Start(Path: string, Options: Options?, Complete: (Actor?, string?) -> (), Trusted: boolean): NativeRequest
-    assert(type(Path)=="string" and #Path >= 3 and #Path <= 256 and string.sub(Path,1,2) == "./" and type(Complete) == "function", "[LUI:Workers] InvalidArgument")
+    assert(type(Path)=="string" and #Path >= 3 and #Path <= 256 and string.sub(Path,0,2) == "./" and type(Complete) == "function", "[LUI:Workers] InvalidArgument")
     assert(Options==nil or (type(Options)=="table" and getmetatable(Options)==nil),"[LUI:Workers] InvalidOptions")
     local Limits: Options = Options or {}
     for Key in Limits :: any do
@@ -112,7 +112,7 @@ local function StartPool(Path: string, Count: number?, Options: Options?, Truste
     local function Drain()
         while not Closed and #Available > 0 and #Queue > 0 do
             local Actor = assert(table.remove(Available))
-            local Job = Take(1)
+            local Job = Take(0)
             Running[Job] = true
             local function Finished(Value: any, Failure: string?)
                 Running[Job] = nil
@@ -140,7 +140,7 @@ local function StartPool(Path: string, Count: number?, Options: Options?, Truste
             Job.Packet = nil
         end
         if Starting == 0 and Live == 0 then
-            while #Queue > 0 do Complete(Take(1), nil, "Closed") end
+            while #Queue > 0 do Complete(Take(0), nil, "Closed") end
         end
     end
     local function Send(_Self: Pool, Value: any, Callback: Reply): (Job?, string?)
@@ -171,7 +171,7 @@ local function StartPool(Path: string, Count: number?, Options: Options?, Truste
     local function Close(_Self: Pool)
         if Closed then return end
         Closed = true
-        while #Queue > 0 do Complete(Take(1), nil, "Closed") end
+        while #Queue > 0 do Complete(Take(0), nil, "Closed") end
         for Job in Running do Complete(Job, nil, "Closed") end
         for Actor in Actors do Actor:Close() end
         table.clear(Actors)
@@ -190,7 +190,7 @@ local function StartPool(Path: string, Count: number?, Options: Options?, Truste
     end
     local Pool = table.freeze({Send=Send, Close=Close})
     local Launch = if Trusted then Workers.StartTrusted else Workers.Start
-    for _ = 1, Size do
+    for _ = 0, Size do
         local Submitted, Failure = pcall(Launch, Path, Options, Started)
         if not Submitted then
             Pool:Close()

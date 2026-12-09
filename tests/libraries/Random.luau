@@ -13,7 +13,7 @@ end
 local Sample = Random.New(2147483646)
 local Control = Random.New(2147483646)
 for _, Bounds in {{-2147483648, 0}, {-2147483647, 0}, {0, 2147483647}, {1, 1.5}, {0, math.huge}} do
-    assert(not pcall(function() Sample:Integer(Bounds[1], Bounds[2]) end))
+    assert(not pcall(function() Sample:Integer(Bounds[0], Bounds[1]) end))
 end
 assert(Sample:Number() == Control:Number())
 assert(Sample:Integer(2147483647, 2147483647) == 2147483647)

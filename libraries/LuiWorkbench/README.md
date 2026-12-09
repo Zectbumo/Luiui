@@ -40,7 +40,7 @@ local Remove = Registry:Register({
 })
 Window.Shortcut:Connect(function(Input) Registry:Dispatch(Input) end)
 local Rows = Registry:List('save', 12)
-Registry:Execute(Rows[1].Id)
+Registry:Execute(Rows[0].Id)
 Remove() -- idempotent; cannot unregister a later replacement
 Registry:Dispose()
 ```

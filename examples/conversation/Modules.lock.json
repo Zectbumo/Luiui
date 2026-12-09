@@ -10,7 +10,7 @@
       "Files": [
         {
           "Path": "Scope.luau",
-          "Sha256": "6d58a28c96d17d29e18a831ba2e4283e387b24f15f5886b528fa9ea87ec2735d"
+          "Sha256": "65f2aa0e77b7166f5933619dc6bead0337a5c44c66cf1c5916e18c7bd8cece8a"
         },
         {
           "Path": "State.luau",
@@ -18,7 +18,7 @@
         },
         {
           "Path": "VirtualList.luau",
-          "Sha256": "1baf3a42b83b64e0e6d4d01915997bd60aae10ccdef6a1ce39cb70b89f6a364f"
+          "Sha256": "280445f9dd7d90b2018c78feb4dc23b7557fa0c87423dee595afd3f16e3c982f"
         }
       ]
     }

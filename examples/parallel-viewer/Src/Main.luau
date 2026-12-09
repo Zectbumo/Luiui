@@ -39,7 +39,7 @@ end
 Input.TextChanged:Connect(function() Echo.Text = "Edited " .. Input.Text end)
 Button.Activated:Connect(Stop)
 Window.CloseRequested:Connect(function() Stop(); Window:Destroy() end)
-for Index = 1, 2 do
+for Index = 1, 3 do
     table.insert(Starts, Workers.Start("./Compute", {}, function(Worker, Failure)
         if not Running then if Worker then Worker:Close() end; return end
         if not Worker then Stop(); Progress.Text = Failure or "Worker failed"; return end

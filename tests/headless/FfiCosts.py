@@ -50,7 +50,7 @@ assert(Zero == 0)
 Costs.NegativeZeroPreserved = if 1 / Zero < 0 then 1 else 0
 Float:Close()
 local Seen = 0
-local Notice = Ffi.Callback({"i32"}, "void", function(Values) Seen += Values[1] end)
+local Notice = Ffi.Callback({"i32"}, "void", function(Values) Seen += Values[0] end)
 local Memory = Ffi.Allocate(4096)
 local PairMemory = Ffi.Allocate(16, 8)
 PairMemory:Set(0, Pair, {Left=7, Right=2.5})
@@ -68,7 +68,7 @@ local Limits: Json.Limits = {MaxBytes=131072, MaxDepth=24}
 local Encoded = '{"Ok":true,"Result":{"Errno":0,"LastError":0,"Value":42}}'
 local function Measure(Name: string, N: number, Operation: () -> ())
     local Start = Clock:GetTime()
-    for _ = 1, N do Operation() end
+    for _ = 1, N + 1 do Operation() end
     Costs[Name] = (Clock:GetTime() - Start) * 1000 / N
 end
 local function AdjustPair()
@@ -114,7 +114,7 @@ local Stages = {
     -- SQLITE
     function()
         if not Compute then return end
-        local Callback = (Compute :: any)({"i32"}, "i32", function(Values: {any}) return Values[1] * 2 end, -1)
+        local Callback = (Compute :: any)({"i32"}, "i32", function(Values: {any}) return Values[0] * 2 end, -1)
         Measure("ComputedCallbackUs", 64, function() assert(Call:Call({Callback, 9}) == 18) end)
         Callback:Close()
     end,

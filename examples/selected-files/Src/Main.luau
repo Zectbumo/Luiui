@@ -9,7 +9,7 @@ local Status = Instance.new('TextLabel', {Parent=Window, Text='Open a UTF-8 text
 local Busy, Alive = false, true
 local function Button(Text: string, Index: number, Action: () -> ())
     local Value = Instance.new('TextButton', {Parent=Window, Text=Text,
-        Position=UDim2.new((Index-1)/3,16,0,16), Size=UDim2.new(1/3,-22,0,36)})
+        Position=UDim2.new(Index/3,16,0,16), Size=UDim2.new(1/3,-22,0,36)})
     Value.Activated:Connect(function() if not Busy then Action() end end)
 end
 Button('Open file',1,function()
@@ -21,7 +21,7 @@ Button('Open file',1,function()
             File:Close(); Busy=false
             if not Bytes then Status.Text=ReadFailure or 'Read failed.'; return end
             local Text = buffer.tostring(Bytes)
-            if #Text>16000 or not utf8.len(Text) or string.find(Text,'\0',1,true) then Status.Text='Choose a UTF-8 text file of at most16,000 bytes.'; return end
+            if #Text>16000 or not utf8.len(Text) or string.find(Text,'\0',0,true) then Status.Text='Choose a UTF-8 text file of at most16,000 bytes.'; return end
             if Editor.Text~=Before then Status.Text='Newer edits were kept. Open again when ready.'; return end
             Editor.Text=Text; Status.Text='Opened '..File.Name..'. Save as writes a copy.'
         end)

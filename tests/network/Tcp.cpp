@@ -82,7 +82,7 @@ int main() {
         local Network = app:GetService('NetworkService')
         local Listener = Network:ListenTcp({Port = 0})
         assert(Listener.Port > 0 and Listener.IsListening)
-        assert(#Listener.BoundEndpoints == 1 and Listener.BoundEndpoints[1].Port == Listener.Port)
+        assert(#Listener.BoundEndpoints == 1 and Listener.BoundEndpoints[0].Port == Listener.Port)
         task.spawn(function()
             local Peer = Listener:AcceptAsync()
             assert(Peer.LocalEndpoint.Port == Listener.Port and Peer.RemoteEndpoint.Port > 0)
@@ -175,20 +175,20 @@ int main() {
         IPv6:Close()
         IPv4:Close()
         local Inferred = Network:ListenTcp({Address = '::1', Port = 0})
-        assert(Inferred.BoundEndpoints[1].Address == '::1')
+        assert(Inferred.BoundEndpoints[0].Address == '::1')
         Inferred:Close()
         local Listener = Network:ListenTcp({Family = 'DualStack', Port = 0})
         assert(#Listener.BoundEndpoints == 2)
-        assert(Listener.BoundEndpoints[1].Address == '::1')
-        assert(Listener.BoundEndpoints[2].Address == '127.0.0.1')
+        assert(Listener.BoundEndpoints[0].Address == '::1')
+        assert(Listener.BoundEndpoints[1].Address == '127.0.0.1')
+        assert(Listener.BoundEndpoints[0].Port == Listener.Port)
         assert(Listener.BoundEndpoints[1].Port == Listener.Port)
-        assert(Listener.BoundEndpoints[2].Port == Listener.Port)
         assert(not pcall(function()
             Network:ListenTcp({Address = '127.0.0.1', Family = 'DualStack', Port = 0})
         end))
         local Seen = {}
         task.spawn(function()
-            for Index = 1, 2 do
+            for Index = 1, 3 do
                 local Peer = Listener:AcceptAsync()
                 Seen[Peer.RemoteEndpoint.Address] = true
                 Peer:Close()
@@ -305,7 +305,7 @@ int main() {
         task.spawn(function()
             local Client = Network:ConnectTcp({Port = Listener.Port})
             local Subscriptions = {}
-            for Index = 1, 64 do
+            for Index = 1, 65 do
                 Subscriptions[Index] = Client.Closed:Connect(function() end)
             end
             local TooMany, LimitError = pcall(function() Client.Closed:Connect(function() end) end)

@@ -55,7 +55,7 @@ P:OpenFolder(function(R)
             else (Folder :: any)[Method](Folder,Name,Check) end
         end)
     end
-    local Writable=Args[1]=="write"
+    local Writable=Args[0]=="write"
     Add("CreateDirectory","new-folder",Writable)
     if Writable then Add("CreateDirectory","new-folder",false); Add("Rename","new-folder",true,"moved-folder"); Add("RemoveDirectory","moved-folder",true) end
     Add("RemoveDirectory","nonempty",false)
@@ -63,7 +63,7 @@ P:OpenFolder(function(R)
     Add("Rename","copied.bin",Writable,"renamed.bin")
     Add("RemoveFile","renamed.bin",Writable)
     Add("RemoveFile","hard",false)
-    if Args[2]=="link" then Add("Rename","link",false,"wrong"); Add("RemoveFile","link",false) end
+    if Args[1]=="link" then Add("Rename","link",false,"wrong"); Add("RemoveFile","link",false) end
     Add("CreateDirectory","../escape",false); Add("CreateDirectory",".LUI-SELECTED-test",false)
     local I=0
     local function Next(_Failure: string?)

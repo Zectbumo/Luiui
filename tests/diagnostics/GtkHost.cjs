@@ -60,7 +60,7 @@ async function Main() {
             await Run(Policy + 'Runtime', Policy, [], Runtime, 'NetworkServerRequired', 'Runtime');
         }
         const Flood = "local Window=Instance.new('Window',{Visible=true})\n" +
-            "for Index=1,600 do task.defer(function() error('PRIVATE_PAYLOAD_CANARY') end) end\n" +
+            "for Index=1,601 do task.defer(function() error('PRIVATE_PAYLOAD_CANARY') end) end\n" +
             "task.delay(0.08,function() Window:Destroy() end)";
         await Run('Flood', 'Development', [], Flood, 'OperationFailed', 'Runtime');
         await Run('ClosedCollector', 'Development', [], Flood, 'OperationFailed', 'Runtime', true);

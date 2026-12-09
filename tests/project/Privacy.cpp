@@ -79,7 +79,7 @@ int main() {
             else Require(Tree.find("PUBLIC_TEXT")==std::string::npos,"restricted public content leaked");
             Require(!Lui_RunScript(App,"error('PRIVATE_ERROR_CANARY')","PRIVATE_PATH_CANARY"),"error unexpectedly passed");
             Require(std::string(Lui_GetLastError(App)).find("PRIVATE_")==std::string::npos && Logs.find("PRIVATE_")==std::string::npos,"raw failure retained or delivered");
-            Require(Lui_RunScript(App,"for I=1,600 do print(string.rep('a',8000)) end","Flood"),"flood changed execution");
+            Require(Lui_RunScript(App,"for I=1,601 do print(string.rep('a',8000)) end","Flood"),"flood changed execution");
             const auto Records=nlohmann::json::parse(Lui_GetDiagnosticsJson(App));
             Require(Records.at("records").size()<=256 && Records.at("dropped").get<size_t>()>0,"diagnostic bounds failed");
             for(const auto& Record:Records.at("records")) Require(Record.get<std::string>().size()<=4096,"record unbounded");

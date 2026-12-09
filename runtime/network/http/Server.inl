@@ -320,7 +320,7 @@ static int ServerRouteWebSocketImpl(lua_State* State) {
             if(!lua_isnil(State,-1)) {
                 luaL_checktype(State,-1,LUA_TTABLE);int Table=lua_gettop(State),Count=WebSocketDenseArray(State,Table,16);
                 auto& Values=std::strcmp(Key,"Protocols")==0?Policy->Protocols:Policy->Origins;
-                for(int Index=1;Index<=Count;++Index) {
+                for(int Index=0;Index<Count;++Index) {
                     lua_rawgeti(State,Table,Index);size_t Bytes=0;auto Value=luaL_checklstring(State,-1,&Bytes);
                     if(Bytes>(std::strcmp(Key,"Protocols")==0?128u:2048u))return Raise(State,"[LUI:WebSocket] InvalidOptions");
                     std::string Item(Value,Bytes);
@@ -419,7 +419,7 @@ static int ServerIndex(lua_State* State) {
     else if (std::strcmp(Key, "IsListening") == 0) lua_pushboolean(State, Server->Open && Server->Started);
     else if (std::strcmp(Key, "BoundEndpoints") == 0) {
         lua_createtable(State, static_cast<int>(Server->Listener->BoundEndpoints.size()), 0);
-        int Index = 1;
+        int Index = 0;
         for (const auto& Endpoint : Server->Listener->BoundEndpoints) {
             PushEndpoint(State, Endpoint.address().to_string(), Endpoint.port()); lua_rawseti(State, -2, Index++);
         }
@@ -490,13 +490,13 @@ static int BuildHostedReply(lua_State* State) {
         if (Count > 96) return Raise(State, "[LUI:HttpServer] LimitExceeded");
         lua_pushnil(State);
         while (lua_next(State, Table)) {
-            double Key = lua_type(State, -2) == LUA_TNUMBER ? lua_tonumber(State, -2) : 0;
-            if (!std::isfinite(Key) || std::floor(Key) != Key || Key < 1 || Key > Count || ++Fields > 96)
+            double Key = lua_type(State, -2) == LUA_TNUMBER ? lua_tonumber(State, -2) : -1;
+            if (!std::isfinite(Key) || std::floor(Key) != Key || Key < 0 || Key >= Count || ++Fields > 96)
                 return Raise(State, "[LUI:HttpServer] InvalidHeader");
             lua_pop(State, 1);
         }
         if (Fields != Count) return Raise(State, "[LUI:HttpServer] InvalidHeader");
-        for (int Index = 1; Index <= Count; ++Index) {
+        for (int Index = 0; Index < Count; ++Index) {
             lua_rawgeti(State, Table, Index); luaL_checktype(State, -1, LUA_TTABLE);
             int Field = lua_gettop(State);
             auto Name = HttpString(State, Field, "Name", "");

@@ -299,7 +299,7 @@ function Files.New(Service: FileService?): Picker
                 end
             end
             function Resource.Rename(_Self: any, From: string, To: string, Complete: (string?) -> ()): Operation
-                assert(not string.find(From,"\0",1,true) and not string.find(To,"\0",1,true), "[LUI:Files] InvalidName")
+                assert(not string.find(From,"\0",0,true) and not string.find(To,"\0",0,true), "[LUI:Files] InvalidName")
                 return Change("Rename",From.."\0"..To,Complete)
             end
         else

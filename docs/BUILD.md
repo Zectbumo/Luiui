@@ -1,11 +1,6 @@
 # Build and run
 
-This guide is for framework contributors building from source. Application
-authors can use the [published preview SDK workflow](SDK.md) without these build
-tools. The download is unsigned and experimental; general clean-machine support,
-ordinary downloaded-file trust and signing remain open.
-
-Clone the public source from `https://github.com/gmoddev/LUI.git`. Run commands from its root. Dependency fetching happens during build preparation; application evaluation never fetches undeclared modules or assets.
+Build the Luaua port from the [Luiui repository](https://github.com/Zectbumo/Luiui). Run commands from its root. Dependency fetching happens during build preparation. Application evaluation uses declared, local modules and assets.
 
 ## Windows x64
 
@@ -58,7 +53,7 @@ For the full Linux headless/tooling gate, run `bash scripts/Qualify-Linux.sh`; i
 
 ## Dependencies and generated files
 
-[Dependencies.json](../cmake/Dependencies.json) pins Luau, Asio, JSON and the Windows OpenSSL source. [global.json](../global.json) and [.node-version](../.node-version) select SDK 10.0.402 and Node 24.22.1 for qualification. [TLS-DEPENDENCY.md](TLS-DEPENDENCY.md) records the OpenSSL provider profile. An existing Luau checkout can be supplied with `-DLUAU_SOURCE_DIR=<directory>`; Windows build scripts require the pinned revision. Preserve incremental dependency caches.
+[Dependencies.json](../cmake/Dependencies.json) pins Luaua, Asio, JSON and the Windows OpenSSL source. [global.json](../global.json) and [.node-version](../.node-version) select SDK 10.0.402 and Node 24.22.1 for qualification. [TLS-DEPENDENCY.md](TLS-DEPENDENCY.md) records the OpenSSL provider profile. To use a local Luaua checkout, pass `-DLUAU_SOURCE_DIR=<directory>` at the pinned `LuauRevision`. Luaua retains Luau's CMake target and tool names. Use a fresh build directory when switching from the upstream Luau runtime.
 
 On Windows, `scripts/Generate-Types.ps1 -SchemaDump <LuiSchemaDump.exe> -Root .` regenerates [API.md](API.md), [types](../types/LUI.d.luau) and [schema](../types/schema.json). Build scripts/CI check generated consistency. Include the MIT and third-party notices in distributed folders.
 

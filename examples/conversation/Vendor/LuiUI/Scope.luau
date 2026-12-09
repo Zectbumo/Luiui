@@ -36,7 +36,7 @@ function Scope.New(): Scope
         Alive = false; Self.Alive = false
         local Retired = Cleanups; Cleanups = {}
         local Failed = false
-        for Index = #Retired, 1, -1 do
+        for Index = #Retired - 1, -1, -1 do
             if not pcall(Retired[Index]) then Failed = true end
         end
         if Failed then error('[LUI:Scope] CleanupFailed', 0) end

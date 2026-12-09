@@ -31,7 +31,7 @@ Assert.throws(() => Operation({ Kind: 'Arrange', Id: 1, X: 0, Y: NaN, Width: 1, 
 Assert.throws(() => Descriptor({ FormatVersion: 1 }));
 const Deployment = {
     FormatVersion: 1, Profile: 'BrowserHostV1', FrameworkVersion: '0.0.1',
-    SchemaSha256: 'a'.repeat(64), LuauRevision: 'c0e346edd89066b44dca174c9f54ce84c746a540',
+    SchemaSha256: 'a'.repeat(64), LuauRevision: 'e9751a741e4fca84406db7505df16f4078b7419d',
     SourceDigest: 'b'.repeat(64), CompiledDigest: 'c'.repeat(64),
     Content: [{ Path: 'lui.json', Bytes: 2, Sha256: 'd'.repeat(64) }],
     Runtime: RuntimeFiles.map(Path => ({ Path, Bytes: 1, Sha256: 'e'.repeat(64) })),

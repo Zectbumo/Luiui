@@ -6,14 +6,14 @@ local Store, Model, Divider = Documents.New(), Workspace.New(), Split.New()
 local Pointer: any = {Device = 'Mouse', Button = 'Left', PointerId = 1, IsCanceled = false}
 -- 640 distinct documents pass through the admitted 32-resident working set.
 -- Capacity remains a contract; exceeding it must fail rather than grow silently.
-for Batch = 1, 20 do
-    for Index = 1, 32 do
+for Batch = 1, 21 do
+    for Index = 1, 33 do
         local Id = tostring(Batch) .. '-' .. tostring(Index)
         Store:Open(Id, Id .. '.luau', string.rep('synthetic line\n', 200))
         Model:Add(Id, if Index % 2 == 0 then 'Right' else 'Left')
     end
     assert(not pcall(function() Store:Open('overflow', 'overflow', '') end))
-    for Index = 1, 32 do
+    for Index = 1, 33 do
         local Id = tostring(Batch) .. '-' .. tostring(Index)
         Store:SetText(Id, 'edited ' .. Id)
         local Save = Store:BeginSave(Id)
